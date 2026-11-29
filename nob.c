@@ -977,6 +977,10 @@ static int cmd_dist(const target_t *t) {
              t->cc);
     if (run(cmd))
         return 1;
+    snprintf(cmd, sizeof cmd, // the compiler alone left out: the bodies of exported code stay
+             "%s -std=c23 -O1 -Wall -Wextra -Werror -DPINAX_NO_COMPILER -Ibuild/dist -c build/dist/pinax.c -o build/dist/pinax_run2.o", t->cc);
+    if (run(cmd))
+        return 1;
     FILE *native = fopen("build/dist/pinax_native.h", "w");
     if (!native)
         return 1;
