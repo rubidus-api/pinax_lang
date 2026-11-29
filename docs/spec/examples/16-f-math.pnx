@@ -1,0 +1,9 @@
+rem run
+use io .
+use f .
+def demo do
+  args 2e0 f.sqrt " " -2.5e0 f.round " " 2.5e0 f.round " " -2.7e0 f.floor " " -2.7e0 f.trunc " " -0.5e0 f.ceil . cat io.println
+  0e0 0e0 f.div to nan
+  args 1e0 nan f.min " " -0e0 0e0 f.min " " -0e0 0e0 f.max " " -1e0 f.sqrt . cat io.println
+end
+demo

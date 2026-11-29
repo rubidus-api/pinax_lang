@@ -51,7 +51,7 @@
 #define PINAX_MINOR_OF_HEADER PINAX_VERSION_MINOR
 #define PINAX_PATCH_OF_HEADER PINAX_VERSION_PATCH
 
-static const char *const core_sources[] = {"src/pinax_compile.c", "src/pinax_lex.c", "src/pinax_state.c", "src/pinax_text.c", "src/pinax_vm.c", "src/pinax_ptn.c", "src/pinax_rex.c", "src/pinax_json.c", "src/pinax_toml.c", "src/pinax_md.c", "src/pinax_sheet.c", "src/pinax_sheetio.c", "src/pinax_export.c"};
+static const char *const core_sources[] = {"src/pinax_compile.c", "src/pinax_lex.c", "src/pinax_state.c", "src/pinax_text.c", "src/pinax_vm.c", "src/pinax_ptn.c", "src/pinax_rex.c", "src/pinax_json.c", "src/pinax_toml.c", "src/pinax_md.c", "src/pinax_sheet.c", "src/pinax_sheetio.c", "src/pinax_export.c", "src/pinax_float.c", "src/pinax_left_out.c"};
 static const size_t core_count = COUNT(core_sources);
 
 // proven_c_lib files that build without an operating system.
@@ -64,7 +64,35 @@ static const char *const proven_portable[] = {
     "src/proven/pool.c",      "src/proven/random.c",        "src/proven/ring.c",
     "src/proven/scan.c",      "src/proven/time.c",          "src/proven/u8str.c",
     "src/proven/url.c",       "src/proven/utf.c",           "platform/proven_sys_math.c",
+    // proven_math's float_ops (sqrt, rounding, fmin/fmax): f.sqrt to f.max of the core (D0121)
+    "math/src/float_ops.c",
 };
+// The host module math (D0121): src/host/pinax_math.c and proven_math's float_math (exp, log, pow, sin, cos, tan,
+// atan2), in two archives: libpinax_math.a with CORE-MATH's files (cm/, MIT, vendor/proven/THIRD_PARTY_NOTICES.md;
+// the fast path) and libpinax_math_small.a with float_math.c alone, built with PROVEN_FLOAT_MATH_SMALL=1 (the
+// integer path, the same bits). The core never calls them.
+static const char *const math_module = "src/host/pinax_math.c";
+// Every file: float_math.c names all of them. Compiled with a section a function (MATH_SECTIONS), so that the
+// release archives keep only the seven functions of the module (localize, by its roots).
+static const char *const proven_math_fast[] = {
+    "math/src/float_math.c",
+    "math/src/cm/acos.c", "math/src/cm/acosf.c", "math/src/cm/acosh.c", "math/src/cm/acoshf.c", "math/src/cm/asin.c",
+    "math/src/cm/asinf.c", "math/src/cm/asinh.c", "math/src/cm/asinhf.c", "math/src/cm/atan.c", "math/src/cm/atan2.c",
+    "math/src/cm/atan2f.c", "math/src/cm/atanf.c", "math/src/cm/atanh.c", "math/src/cm/atanhf.c",
+    "math/src/cm/cbrt.c", "math/src/cm/cbrtf.c", "math/src/cm/cos.c", "math/src/cm/cosf.c", "math/src/cm/cosh.c",
+    "math/src/cm/coshf.c", "math/src/cm/cospi.c", "math/src/cm/cospif.c", "math/src/cm/erf.c", "math/src/cm/erfc.c",
+    "math/src/cm/erfcf.c", "math/src/cm/erff.c", "math/src/cm/exp.c", "math/src/cm/exp10.c", "math/src/cm/exp10f.c",
+    "math/src/cm/exp2.c", "math/src/cm/exp2f.c", "math/src/cm/expf.c", "math/src/cm/expm1.c", "math/src/cm/expm1f.c",
+    "math/src/cm/hypot.c", "math/src/cm/hypotf.c", "math/src/cm/lgamma.c", "math/src/cm/lgammaf.c",
+    "math/src/cm/log.c", "math/src/cm/log10.c", "math/src/cm/log10f.c", "math/src/cm/log1p.c", "math/src/cm/log1pf.c",
+    "math/src/cm/log2.c", "math/src/cm/log2f.c", "math/src/cm/logf.c", "math/src/cm/pow.c", "math/src/cm/powf.c",
+    "math/src/cm/rsqrt.c", "math/src/cm/rsqrtf.c", "math/src/cm/sin.c", "math/src/cm/sinf.c", "math/src/cm/sinh.c",
+    "math/src/cm/sinhf.c", "math/src/cm/sinpi.c", "math/src/cm/sinpif.c", "math/src/cm/tan.c", "math/src/cm/tanf.c",
+    "math/src/cm/tanh.c", "math/src/cm/tanhf.c", "math/src/cm/tanpi.c", "math/src/cm/tanpif.c",
+    "math/src/cm/tgamma.c", "math/src/cm/tgammaf.c",
+};
+#define MATH_SECTIONS " -ffunction-sections -fdata-sections"
+static const char *const proven_math_small[] = {"math/src/float_math.c"};
 
 // Hosted builds of the library also carry proven's memory primitives and its UTF-16 strings:
 // the portable files call them, and the core now calls those files. A freestanding build gets
@@ -108,7 +136,7 @@ static const char *const loop_test_sources[] = {"tests/test_loop.c"};
 static const char *const public_paths[] = {
     ".gitignore", "README.md", "README.ko.md", "LICENSE", "nob.c", "include/", "src/", "vendor/",
     "docs/spec/", "docs/manual/", "docs/tools/", // the standard and the manual (Korean and English)
-    "docs/playground/", "docs/index.html", "docs/.nojekyll", // the Pages front page and the playground
+    "docs/playground/", "docs/.nojekyll", // the playground (the Pages front page is made at publication)
     "benchmarks/", // programs that measure Pinax against Lua and LuaJIT (not part of the product)
 };
 
@@ -172,17 +200,50 @@ static void object_path(char *out, size_t cap, const char *objdir, const char *s
 }
 
 static const char *mode_flags(const target_t *t) {
-    static char buf[160];
+    static char buf[240];
     snprintf(buf, sizeof buf, "%s %s%s%s", t->debug || t->sanitize ? "-O0 -g" : "-O2",
              t->sanitize ? "-fsanitize=address,undefined -fno-omit-frame-pointer -fno-sanitize-recover=all" : "",
              t->proofs ? " -DPINAX_CHECK_PROOFS" : "", t->switch_dispatch ? " -DPINAX_SWITCH_DISPATCH" : "");
     return buf;
 }
 
+// PINAX_NO=json,sheet (or all) leaves those standard modules out of the core (D0122): rex json csv sheet toml md.
+// PINAX_NO=native (not part of all) leaves out the two interpreter bodies only exported code uses (size diet, S1).
+static const char *const optional_modules[] = {"rex", "json", "csv", "sheet", "toml", "md"};
+static bool names_part(const char *list, const char *m) { // m is one comma-separated item of list
+    const size_t n = strlen(m);
+    for (const char *p = list; (p = strstr(p, m)) != NULL; p += n)
+        if ((p == list || p[-1] == ',') && (p[n] == ',' || p[n] == '\0'))
+            return true;
+    return false;
+}
+static const char *left_out_flags(const char *list) {
+    static char buf[256];
+    buf[0] = '\0';
+    if (!list || !*list)
+        return buf;
+    for (size_t k = 0; k < COUNT(optional_modules); ++k) {
+        const char *m = optional_modules[k];
+        const size_t n = strlen(m);
+        if (strcmp(list, "all") == 0 || names_part(list, m)) {
+            char up[16];
+            for (size_t j = 0; j <= n; ++j)
+                up[j] = (char)(m[j] >= 'a' && m[j] <= 'z' ? m[j] - 32 : m[j]);
+            size_t len = strlen(buf);
+            snprintf(buf + len, sizeof buf - len, " -DPINAX_NO_%s", up);
+        }
+    }
+    if (names_part(list, "native")) {
+        size_t len = strlen(buf);
+        snprintf(buf + len, sizeof buf - len, " -DPINAX_NO_NATIVE");
+    }
+    return buf;
+}
+
 static const char *own_flags(const target_t *t) {
-    static char buf[512];
-    snprintf(buf, sizeof buf, "-std=c23 -Wall -Wextra -pedantic -Werror %s -Iinclude -Isrc -Ivendor/proven/include",
-             mode_flags(t));
+    static char buf[768];
+    snprintf(buf, sizeof buf, "-std=c23 -Wall -Wextra -pedantic -Werror %s -Iinclude -Isrc -Ivendor/proven/include -Ivendor/proven/math/include%s",
+             mode_flags(t), left_out_flags(getenv("PINAX_NO")));
     return buf;
 }
 
@@ -196,7 +257,7 @@ static const char *pnx_flags(const target_t *t) {
 
 static const char *proven_flags(const target_t *t) {
     static char buf[512];
-    snprintf(buf, sizeof buf, "-std=c23 -Wall -Wextra -Werror %s -Ivendor/proven/include -Ivendor/proven/platform",
+    snprintf(buf, sizeof buf, "-std=c23 -Wall -Wextra -Werror %s -Ivendor/proven/include -Ivendor/proven/math/include -Ivendor/proven/platform",
              mode_flags(t));
     return buf;
 }
@@ -301,7 +362,8 @@ static int public_names(const char *header, const char *macro, FILE *out, const 
 
 // in: archives; roots: a file of the names to pull and keep; out: the archive written. rename_core: the pnx_
 // names left global become pinax__.
-static int localize(const target_t *t, const char *in, const char *roots, bool rename_core, const char *out) {
+// gc: sections no root reaches are left out (math: seven functions of proven_math's many).
+static int localize(const target_t *t, const char *in, const char *roots, bool rename_core, bool gc, const char *out) {
     char nm[256], objcopy[256], cmd[4096], at[600], whole[600], keep[600], ren[600], local[600];
     tool_of(t, "nm", nm, sizeof nm);
     tool_of(t, "objcopy", objcopy, sizeof objcopy);
@@ -318,7 +380,7 @@ static int localize(const target_t *t, const char *in, const char *roots, bool r
     snprintf(cmd, sizeof cmd, "sed 's/^/-u /' %s > %s", roots, at);
     if (run(cmd))
         return 1;
-    snprintf(cmd, sizeof cmd, "%s -r -nostdlib -Wl,@%s %s -o %s", t->cc, at, in, whole);
+    snprintf(cmd, sizeof cmd, "%s -r -nostdlib%s -Wl,@%s %s -o %s", t->cc, gc ? " -Wl,--gc-sections" : "", at, in, whole);
     if (run(cmd))
         return 1;
     snprintf(cmd, sizeof cmd, "%s -g --defined-only %s | awk 'NF==3 && $3 ~ /^pnx_/ {print $3\" pinax__\"substr($3,5)}' > %s",
@@ -365,7 +427,7 @@ static int build_release_libs(const target_t *t, const char *dir) {
     if (run(cmd))
         return 1;
     snprintf(out, sizeof out, "%s/libpinax.a", rel);
-    if (localize(t, in, roots, true, out))
+    if (localize(t, in, roots, true, false, out))
         return 1;
     // the host library without SQLite, and SQLite on its own (RFC-0058 C2)
     snprintf(roots, sizeof roots, "%s/libpinax_host.roots", wrk);
@@ -374,12 +436,13 @@ static int build_release_libs(const target_t *t, const char *dir) {
         public_names("src/host/pinax_loop.h", "PINAX_HOST_API", f, NULL))
         return 1;
     fclose(f);
-    snprintf(cmd, sizeof cmd, "grep -v '^pinax_host_register_sqlite$' %s > %s.tmp && mv %s.tmp %s", roots, roots, roots, roots);
+    snprintf(cmd, sizeof cmd, "grep -v '^pinax_host_register_sqlite$\\|^pinax_host_register_math$' %s > %s.tmp && mv %s.tmp %s", roots,
+             roots, roots, roots);
     if (run(cmd))
         return 1;
     snprintf(in, sizeof in, "%s/libpinax_host.a", dir);
     snprintf(out, sizeof out, "%s/libpinax_host.a", rel);
-    if (localize(t, in, roots, false, out))
+    if (localize(t, in, roots, false, false, out))
         return 1;
     if (sqlite_wanted()) {
         snprintf(roots, sizeof roots, "%s/libpinax_sqlite.roots", wrk);
@@ -389,11 +452,27 @@ static int build_release_libs(const target_t *t, const char *dir) {
         fputs("pinax_host_register_sqlite\npinax_host_sqlite_limits\n", f);
         fclose(f);
         snprintf(out, sizeof out, "%s/libpinax_sqlite.a", rel);
-        if (localize(t, in, roots, false, out))
+        if (localize(t, in, roots, false, false, out))
             return 1;
     }
-    printf("nob: built %s (libpinax.a, libpinax_host.a%s: only the public names global)\n", rel,
-           sqlite_wanted() ? ", libpinax_sqlite.a" : "");
+    // math in two flavours (D0121), each whole: its own copy of proven's float_ops, every name but the one
+    // function local, so that either links beside the static core, the shared one or pinax.c
+    snprintf(roots, sizeof roots, "%s/libpinax_math.roots", wrk);
+    f = fopen(roots, "w");
+    if (!f)
+        return 1;
+    fputs("pinax_host_register_math\n", f);
+    fclose(f);
+    snprintf(out, sizeof out, "%s/libpinax_math.a", rel);
+    if (localize(t, in, roots, false, true, out))
+        return 1;
+    char small_in[1600];
+    snprintf(small_in, sizeof small_in, "%s/libpinax_math_small.a %s", dir, in);
+    snprintf(out, sizeof out, "%s/libpinax_math_small.a", rel);
+    if (localize(t, small_in, roots, false, true, out))
+        return 1;
+    printf("nob: built %s (libpinax.a, libpinax_host.a%s, libpinax_math.a, libpinax_math_small.a: only the public names "
+           "global)\n", rel, sqlite_wanted() ? ", libpinax_sqlite.a" : "");
     return 0;
 }
 
@@ -413,7 +492,7 @@ static int build_lib(const target_t *t, char *lib, size_t lib_cap, char *hosted_
         return 1;
 
     snprintf(lib, lib_cap, "%s/libpinax.a", dir);
-    char cmd[20000];
+    static char cmd[60000];
     snprintf(cmd, sizeof cmd, "rm -f %s && %s rcs %s%s", lib, t->ar, lib, objs);
     if (run(cmd))
         return 1;
@@ -425,7 +504,7 @@ static int build_lib(const target_t *t, char *lib, size_t lib_cap, char *hosted_
     printf("nob: built %s\n", lib);
 
     // libpinax_host.a and pnx; a public checkout always has them
-    static char host_objs[4096], pnx_objs[4096];
+    static char host_objs[32768], pnx_objs[4096];
     char host_lib[512], pnx[512];
     host_objs[0] = pnx_objs[0] = '\0';
     static char host_flags[640], main_flags[700];
@@ -448,6 +527,33 @@ static int build_lib(const target_t *t, char *lib, size_t lib_cap, char *hosted_
     if (compile_set(t, proven_flags(t), "vendor/proven/", proven_threads, COUNT(proven_threads), objdir, host_objs,
                     sizeof host_objs))
         return 1;
+    // The module math (D0121): in the host library of the tree with the fast path, for pnx and the tests; the
+    // release step takes it out into libpinax_math.a. The small path goes into an archive of its own beside it.
+    {
+        static char small_objs[2048], fast_objs[16384];
+        small_objs[0] = fast_objs[0] = '\0';
+        char small_dir[400], small_flags[800], small_lib[512], fast_lib[512], fast_flags[800];
+        static char mcmd[40000];
+        snprintf(small_dir, sizeof small_dir, "%s/obj-math-small", dir);
+        mkdirs(small_dir);
+        snprintf(small_flags, sizeof small_flags, "%s -DPROVEN_FLOAT_MATH_SMALL=1" MATH_SECTIONS, proven_flags(t));
+        snprintf(fast_flags, sizeof fast_flags, "%s" MATH_SECTIONS, proven_flags(t));
+        if (compile_set(t, own_flags(t), "", &math_module, 1, objdir, fast_objs, sizeof fast_objs) ||
+            compile_set(t, fast_flags, "vendor/proven/", proven_math_fast, COUNT(proven_math_fast), objdir, fast_objs,
+                        sizeof fast_objs) ||
+            compile_set(t, own_flags(t), "", &math_module, 1, small_dir, small_objs, sizeof small_objs) ||
+            compile_set(t, small_flags, "vendor/proven/", proven_math_small, COUNT(proven_math_small), small_dir, small_objs,
+                        sizeof small_objs))
+            return 1;
+        snprintf(small_lib, sizeof small_lib, "%s/libpinax_math_small.a", dir);
+        snprintf(fast_lib, sizeof fast_lib, "%s/libpinax_math.a", dir); // for the tests; they link no host library
+        snprintf(mcmd, sizeof mcmd, "rm -f %s %s && %s rcs %s%s && %s rcs %s%s", small_lib, fast_lib, t->ar, small_lib,
+                 small_objs, t->ar, fast_lib, fast_objs);
+        if (run(mcmd))
+            return 1;
+        size_t len = strlen(host_objs);
+        snprintf(host_objs + len, sizeof host_objs - len, "%s", fast_objs);
+    }
     // The host library is whole: a host links libpinax_host.a and then libpinax.a, nothing more.
     // It carries the parts of proven that touch the system and, again, the portable ones they
     // call (random calls back into the system's random): a linker reads an archive once, but
@@ -473,6 +579,12 @@ static int build_lib(const target_t *t, char *lib, size_t lib_cap, char *hosted_
     if (run(cmd))
         return 1;
     printf("nob: built %s\n", pnx);
+    // the same pnx with the small math (D0121), for tests/tools/math_check.py: the archive comes first
+    snprintf(cmd, sizeof cmd, "%s %s -o %s/pnx-math-small%s%s %s/libpinax_math_small.a %s %s %s", t->cc,
+             t->sanitize ? "-fsanitize=address,undefined" : "", dir, t->exe, pnx_objs, dir, host_lib, lib,
+             strcmp(t->exe, ".exe") == 0 ? "-static -lbcrypt" : "-lm -ldl -pthread");
+    if (run(cmd))
+        return 1;
     if (!t->sanitize && build_release_libs(t, dir))
         return 1;
     return 0;
@@ -566,8 +678,8 @@ static int cmd_test(const target_t *t) {
         return 1;
     // Objects first, then the archive, so that the hosted proven objects can pull from it.
     char cmd[20000];
-    snprintf(cmd, sizeof cmd, "%s %s -o %s%s%s %s %s", t->cc, t->sanitize ? "-fsanitize=address,undefined" : "", exe,
-             objs, hosted, lib, strcmp(t->exe, ".exe") == 0 ? "-static -lbcrypt" : "-lm -pthread");
+    snprintf(cmd, sizeof cmd, "%s %s -o %s%s%s %s/libpinax_math.a %s %s", t->cc, t->sanitize ? "-fsanitize=address,undefined" : "",
+             exe, objs, hosted, dir, lib, strcmp(t->exe, ".exe") == 0 ? "-static -lbcrypt" : "-lm -pthread");
     if (run(cmd))
         return 1;
     // the loop and its channels, with real threads: the host library as a host links it
@@ -624,15 +736,19 @@ static const char *const dist_proven[] = {
     "vendor/proven/src/proven/hash.c",          "vendor/proven/src/proven/scan.c",
     "vendor/proven/src/proven/u16str.c",        "vendor/proven/src/proven/u8str.c",
     "vendor/proven/src/proven/utf.c",           "vendor/proven/platform/proven_sys_crc.c",
+    // proven_math's float_ops: f.sqrt to f.max (D0121); the module math is pinax_math.c, beside this file
+    "vendor/proven/math/src/float_ops.c",
 };
 // Static names several of those files define: in one translation unit each file listed here
 // sees its own under another name.
 static const struct {
     const char *file, *name;
-} dist_renames[] = {{"vendor/proven/src/proven/encode.c", "hex_value"}, {"vendor/proven/src/proven/url.c", "hex_value"}};
+} dist_renames[] = {{"vendor/proven/src/proven/encode.c", "hex_value"}, {"vendor/proven/src/proven/url.c", "hex_value"},
+                    {"vendor/proven/src/proven/float_decimal.c", "proven_float_from_bits"}};
 
 static const char *const dist_dirs[] = {"include/", "src/", "vendor/proven/include/", "vendor/proven/platform/",
-                                        "vendor/proven/src/proven/", "vendor/proven/src/"};
+                                        "vendor/proven/src/proven/", "vendor/proven/src/", "vendor/proven/math/include/",
+                                        "vendor/proven/math/src/", "vendor/proven/math/src/cm/"};
 
 static char   dist_seen[256][200];
 static size_t dist_seen_n;
@@ -699,6 +815,80 @@ static int dist_emit(FILE *out, const char *path) {
     return status;
 }
 
+// pinax_math.c (D0121): the module math as one file beside pinax.c, by proven_math's integer path (CORE-MATH's files
+// do not share one translation unit). It calls proven's float_ops in pinax.c under pinax.c's prefix, and its own
+// names get the prefix too: only pinax_host_register_math stays global. A host compiles it with pinax.c and calls
+// that function, or leaves it out.
+static int dist_math(const target_t *t) {
+    FILE *out = fopen("build/dist/pinax_math.c", "w");
+    if (!out)
+        return 1;
+    fputs("/*\n * pinax_math.c - the Pinax module math (exp, log, pow, sin, cos, tan, atan2) as one file, beside\n"
+          " * pinax.c: cc -std=c23 -c pinax_math.c, then call pinax_host_register_math(state). Generated by\n"
+          " * `./nob dist`; do not edit. proven_math's integer path: correctly rounded, the same bits as the fast\n"
+          " * archive libpinax_math.a, slower. Under the MIT license, as pinax.c (proven_c_lib's notice is there).\n */\n"
+          "#define PROVEN_FLOAT_MATH_SMALL 1\n",
+          out);
+    FILE *prefix = fopen("build/dist/prefix.h", "r");
+    char  line[512];
+    if (!prefix) {
+        fclose(out);
+        return 1;
+    }
+    while (fgets(line, sizeof line, prefix)) // the names of pinax.c it calls
+        fputs(line, out);
+    fclose(prefix);
+    fputs("#if defined(__GNUC__)\n#pragma GCC diagnostic ignored \"-Wunused-const-variable\"\n"
+          "#pragma GCC diagnostic ignored \"-Wunused-function\"\n#endif\n",
+          out);
+    dist_seen_n = 0;
+    int status = dist_emit(out, "vendor/proven/math/src/float_math.c");
+    if (!status)
+        status = dist_emit(out, math_module);
+    if (fclose(out) || status)
+        return 1;
+    char cmd[3000];
+    snprintf(cmd, sizeof cmd,
+             "%s -std=c23 -O2 -Wall -Wextra -Werror -Ibuild/dist -c build/dist/pinax_math.c -o build/dist/pinax_math.o && "
+             "nm -g --defined-only build/dist/pinax_math.o | awk 'NF==3 && $3 !~ /^pinax_/ {print \"#define \"$3\" pinax__math_\"$3}' "
+             "| sort -u > build/dist/prefix_math.h && "
+             "{ head -n 7 build/dist/pinax_math.c; cat build/dist/prefix_math.h; tail -n +8 build/dist/pinax_math.c; } > "
+             "build/dist/pinax_math.c.new && mv build/dist/pinax_math.c.new build/dist/pinax_math.c && "
+             "%s -std=c23 -O2 -Wall -Wextra -Werror -Ibuild/dist -c build/dist/pinax_math.c -o build/dist/pinax_math.o && "
+             "test -z \"$(nm -g --defined-only build/dist/pinax_math.o | awk 'NF==3 && $3 !~ /^pinax_/')\"",
+             t->cc, t->cc);
+    if (run(cmd))
+        return 1;
+    // it links with pinax.o and gives what the archives give: e to the power atan2(1, 1), the bits of the fast path
+    FILE *c = fopen("build/dist/math_min.c", "w");
+    if (!c)
+        return 1;
+    fputs("#include <stdio.h>\n#include <string.h>\n#include \"pinax.h\"\n"
+          "pinax_err pinax_host_register_math(pinax_state *state);\n"
+          "static unsigned char block[1 << 20];\n"
+          "int main(void) {\n"
+          "    pinax_config config = {.struct_size = sizeof config};\n"
+          "    pinax_state *s;\n"
+          "    const char *src = \"use math .\\ndef g gives r float do 1e0 math.exp 1e0 1e0 math.atan2 math.pow end\\n\";\n"
+          "    pinax_word w;\n"
+          "    int64_t r = 0;\n"
+          "    if (pinax_open((pinax_mem){block, sizeof block}, &config, &s) || pinax_host_register_math(s) ||\n"
+          "        pinax_load(s, \"m\", (pinax_str){(const unsigned char *)src, strlen(src)}, PINAX_LOAD_CODE) ||\n"
+          "        pinax_find(s, \"g\", \"(gives r float)\", 0, &w) || pinax_run(s, w, &(pinax_args){.ri = &r}))\n"
+          "        return 1;\n"
+          "    printf(\"%llx\\n\", (unsigned long long)r);\n"
+          "    return 0;\n"
+          "}\n",
+          c);
+    if (fclose(c))
+        return 1;
+    snprintf(cmd, sizeof cmd,
+             "%s -std=c23 -Wall -Wextra -Werror -Ibuild/dist build/dist/math_min.c build/dist/pinax_math.o build/dist/pinax.o -lm "
+             "-o build/dist/math_min && test \"$(./build/dist/math_min)\" = 40018bd669471caa",
+             t->cc);
+    return run(cmd);
+}
+
 static int cmd_dist(const target_t *t) {
     if (mkdirs("build/dist"))
         return 1;
@@ -734,12 +924,13 @@ static int cmd_dist(const target_t *t) {
     for (size_t k = 0; !status && k < COUNT(dist_proven); ++k) {
         for (size_t j = 0; j < COUNT(dist_renames); ++j) {
             if (strcmp(dist_renames[j].file, dist_proven[k]) == 0)
-                fprintf(out, "#define %s %s_%zu\n", dist_renames[j].name, dist_renames[j].name, k);
+                fprintf(out, "#pragma push_macro(\"%s\")\n#undef %s\n#define %s %s_%zu\n", dist_renames[j].name,
+                        dist_renames[j].name, dist_renames[j].name, dist_renames[j].name, k);
         }
         status = dist_emit(out, dist_proven[k]);
         for (size_t j = 0; j < COUNT(dist_renames); ++j) {
             if (strcmp(dist_renames[j].file, dist_proven[k]) == 0)
-                fprintf(out, "#undef %s\n", dist_renames[j].name);
+                fprintf(out, "#undef %s\n#pragma pop_macro(\"%s\")\n", dist_renames[j].name, dist_renames[j].name);
         }
     }
     for (size_t k = 0; !status && k < core_count; ++k)
@@ -776,6 +967,16 @@ static int cmd_dist(const target_t *t) {
             return 1;
     }
     // what exported code includes (RFC-0028): the instruction functions, as one header of this build
+    // and as the run-only file (D0124): no warning, and the functions of pinax.h all there
+    snprintf(cmd, sizeof cmd,
+             "%s -std=c23 -Os -Wall -Wextra -Werror -DPINAX_NO_COMPILER -DPINAX_NO_NATIVE -Ibuild/dist -c build/dist/pinax.c "
+             "-o build/dist/pinax_run.o && "
+             "nm -g --defined-only build/dist/pinax.o | awk 'NF==3 && $3 ~ /^pinax_/ {print $3}' | grep -v '^pinax__' | sort > build/dist/all.names && "
+             "nm -g --defined-only build/dist/pinax_run.o | awk 'NF==3 && $3 ~ /^pinax_/ {print $3}' | grep -v '^pinax__' | sort | "
+             "cmp - build/dist/all.names && test -z \"$(nm -g --defined-only build/dist/pinax_run.o | awk 'NF==3 && $3 !~ /^pinax_/')\"",
+             t->cc);
+    if (run(cmd))
+        return 1;
     FILE *native = fopen("build/dist/pinax_native.h", "w");
     if (!native)
         return 1;
@@ -811,8 +1012,101 @@ static int cmd_dist(const target_t *t) {
         return 1;
     if (run("! grep -qi sqlite build/dist/pinax.c")) // RFC-0043: the one-file core knows nothing of sqlite
         return 1;
-    printf("nob: wrote build/dist/pinax.h, build/dist/pinax.c and build/dist/pinax_native.h\n");
+    if (dist_math(t))
+        return 1;
+    printf("nob: wrote build/dist/pinax.h, build/dist/pinax.c, build/dist/pinax_native.h and build/dist/pinax_math.c\n");
     return 0;
+}
+
+// The smaller archives, built for size (S3): -Os but for pinax_vm.c, whose loop keeps -O2 (measured: -Os there costs
+// the interpreter 14 percent, elsewhere nothing). Each with its release form in build/<target>/release/ (only pinax.h's
+// names global, as libpinax.a).
+//   libpinax_core.a  without the six optional standard modules (D0122) and the interpreter bodies of exported code
+//                    (PINAX_NO_NATIVE, size diet S1)
+//   libpinax_run.a   that, without the compiler (PINAX_NO_COMPILER, D0124): it runs bytecode and images
+static int build_preset(const target_t *t, const char *name, const char *without, const char *says, char *lib, size_t lib_cap) {
+    char dir[256], cdir[300], objdir[400], flags[1300];
+    static char cmd[60000], objs[16384];
+    build_dir(dir, sizeof dir, t);
+    snprintf(cdir, sizeof cdir, "%s/%s", dir, name);
+    snprintf(objdir, sizeof objdir, "%s/obj", cdir);
+    mkdirs(objdir);
+    const char *small = t->debug || t->sanitize ? "" : " -Os"; // after mode_flags' -O2: the last -O counts
+    char fast[1200], pflags[700];
+    snprintf(fast, sizeof fast, "-std=c23 -Wall -Wextra -pedantic -Werror %s -Iinclude -Isrc -Ivendor/proven/include "
+             "-Ivendor/proven/math/include%s%s", mode_flags(t), left_out_flags("all"), without);
+    snprintf(flags, sizeof flags, "%s%s", fast, small);
+    snprintf(pflags, sizeof pflags, "%s%s", proven_flags(t), small);
+    objs[0] = '\0';
+    for (size_t i = 0; i < core_count; ++i)
+        if (compile_set(t, strcmp(core_sources[i], "src/pinax_vm.c") == 0 ? fast : flags, "", &core_sources[i], 1, objdir,
+                        objs, sizeof objs))
+            return 1;
+    if (compile_set(t, pflags, "vendor/proven/", proven_portable, COUNT(proven_portable), objdir, objs, sizeof objs) ||
+        compile_set(t, pflags, "vendor/proven/", proven_lib_hosted, COUNT(proven_lib_hosted), objdir, objs, sizeof objs))
+        return 1;
+    snprintf(lib, lib_cap, "%s/libpinax_%s.a", cdir, name);
+    snprintf(cmd, sizeof cmd, "rm -f %s && %s rcs %s%s", lib, t->ar, lib, objs);
+    if (run(cmd))
+        return 1;
+    char objcopy[256], probe[600], rel[400], roots[500], out[500], nm[256];
+    tool_of(t, "objcopy", objcopy, sizeof objcopy);
+    snprintf(probe, sizeof probe, "%s --version >/dev/null 2>&1", objcopy);
+    if (system(probe) != 0)
+        return 0;
+    // the release form: the names of pinax.h and the core's own pnx_ names (renamed pinax__), the rest local
+    snprintf(rel, sizeof rel, "%s/release", dir);
+    mkdirs(rel);
+    snprintf(roots, sizeof roots, "%s/release-work", dir);
+    mkdirs(roots);
+    snprintf(roots, sizeof roots, "%s/libpinax_%s.roots", cdir, name);
+    FILE *f = fopen(roots, "w");
+    if (!f || public_names("include/pinax.h", "PINAX_API", f, NULL))
+        return 1;
+    fclose(f);
+    tool_of(t, "nm", nm, sizeof nm);
+    snprintf(cmd, sizeof cmd, "%s -g --defined-only %s | awk 'NF==3 && $3 ~ /^pnx_/ {print $3}' | sort -u >> %s", nm, lib, roots);
+    if (run(cmd))
+        return 1;
+    snprintf(out, sizeof out, "%s/libpinax_%s.a", rel, name);
+    if (localize(t, lib, roots, true, false, out))
+        return 1;
+    printf("nob: built %s (%s; -Os, the interpreter -O2)\n", out, says);
+    return 0;
+}
+
+// Both, and on the native target their tests: tests/embed/left_out.c (a program of the full library writes the
+// bytecode of a json program, and the core refuses `use` of each left-out module and that bytecode, naming them, and
+// runs a program of the rest) and tests/embed/run_only.c.
+static int cmd_core(const target_t *t) {
+    char dir[256], lib[512], run_lib[512], full[512], cmd[20000];
+    build_dir(dir, sizeof dir, t);
+    if (build_preset(t, "core", " -DPINAX_NO_NATIVE", "none of rex json csv sheet toml md, no exported code", lib, sizeof lib) ||
+        build_preset(t, "run", " -DPINAX_NO_NATIVE -DPINAX_NO_COMPILER", "the core without the compiler", run_lib, sizeof run_lib))
+        return 1;
+    if (strcmp(t->exe, ".exe") == 0 || !exists("tests/embed/left_out.c"))
+        return 0;
+    snprintf(full, sizeof full, "%s/libpinax.a", dir);
+    if (!exists(full)) {
+        fprintf(stderr, "nob: core: build the full library first (./nob build)\n");
+        return 1;
+    }
+    const char *flags = "-std=c23 -Wall -Wextra -Werror -Iinclude -Isrc";
+    snprintf(cmd, sizeof cmd,
+             "%s %s %s -DLEFT_OUT_MAKE tests/embed/left_out.c %s -lm -pthread -o %s/core/left_out_make && "
+             "%s %s %s tests/embed/left_out.c %s -lm -pthread -o %s/core/left_out && "
+             "./%s/core/left_out_make %s/core/left_out.bc && ./%s/core/left_out %s/core/left_out.bc",
+             t->cc, flags, mode_flags(t), full, dir, t->cc, flags, mode_flags(t), lib, dir, dir, dir, dir, dir);
+    if (run(cmd))
+        return 1;
+    snprintf(cmd, sizeof cmd,
+             "%s %s %s -DRUN_ONLY_MAKE tests/embed/run_only.c %s -lm -pthread -o %s/run/run_make && "
+             "%s %s %s -DRUN_ONLY_BACK tests/embed/run_only.c %s -lm -pthread -o %s/run/run_back && "
+             "%s %s %s tests/embed/run_only.c %s -lm -pthread -o %s/run/run_only && "
+             "./%s/run/run_make %s/run && ./%s/run/run_only %s/run && ./%s/run/run_back %s/run",
+             t->cc, flags, mode_flags(t), lib, dir, t->cc, flags, mode_flags(t), lib, dir, t->cc, flags, mode_flags(t),
+             run_lib, dir, dir, dir, dir, dir, dir, dir);
+    return run(cmd);
 }
 
 static int cmd_freestanding(void) {
@@ -821,8 +1115,8 @@ static int cmd_freestanding(void) {
     target_t t = {.name = "freestanding", .cc = getenv("CC") ? getenv("CC") : "cc"};
     const char *fs = "-ffreestanding -DPROVEN_FREESTANDING -DPROVEN_FMT_NO_FLOAT -DPROVEN_NO_U16STR";
     char own[1024], prov[1024];
-    snprintf(own, sizeof own, "-std=c23 -Wall -Wextra -pedantic -Werror -O2 %s -Iinclude -Isrc -Ivendor/proven/include", fs);
-    snprintf(prov, sizeof prov, "-std=c23 -Wall -Wextra -Werror -O2 %s -Ivendor/proven/include -Ivendor/proven/platform",
+    snprintf(own, sizeof own, "-std=c23 -Wall -Wextra -pedantic -Werror -O2 %s -Iinclude -Isrc -Ivendor/proven/include -Ivendor/proven/math/include", fs);
+    snprintf(prov, sizeof prov, "-std=c23 -Wall -Wextra -Werror -O2 %s -Ivendor/proven/include -Ivendor/proven/math/include -Ivendor/proven/platform",
              fs);
     static char objs[16384];
     objs[0] = '\0';
@@ -1037,15 +1331,19 @@ static int cmd_wasm(void) {
     target_t t = {.name = "wasm", .cc = cc};
     const char *fs = "-ffreestanding -DPROVEN_FREESTANDING -DPROVEN_FMT_NO_FLOAT -DPROVEN_NO_U16STR";
     char own[1024], prov[1024];
-    snprintf(own, sizeof own, "-std=c23 -Wall -Wextra -pedantic -Werror -O2 %s -Iinclude -Isrc -Ivendor/proven/include", fs);
-    snprintf(prov, sizeof prov, "-std=c23 -Wall -Wextra -Werror -O2 %s -Ivendor/proven/include -Ivendor/proven/platform",
+    snprintf(own, sizeof own, "-std=c23 -Wall -Wextra -pedantic -Werror -O2 %s -Iinclude -Isrc -Ivendor/proven/include -Ivendor/proven/math/include", fs);
+    snprintf(prov, sizeof prov, "-std=c23 -Wall -Wextra -Werror -O2 %s -Ivendor/proven/include -Ivendor/proven/math/include -Ivendor/proven/platform",
              fs);
     static const char *const glue[] = {"src/wasm/pinax_wasm.c"};
+    char small_prov[1200];
+    snprintf(small_prov, sizeof small_prov, "%s -DPROVEN_FLOAT_MATH_SMALL=1", prov);
     static char objs[16384];
     objs[0] = '\0';
     if (compile_set(&t, own, "", core_sources, core_count, objdir, objs, sizeof objs) ||
         compile_set(&t, prov, "vendor/proven/", proven_portable, COUNT(proven_portable), objdir, objs, sizeof objs) ||
-        compile_set(&t, own, "", glue, COUNT(glue), objdir, objs, sizeof objs))
+        compile_set(&t, own, "", glue, COUNT(glue), objdir, objs, sizeof objs) ||
+        compile_set(&t, own, "", &math_module, 1, objdir, objs, sizeof objs) || // math, small (D0121)
+        compile_set(&t, small_prov, "vendor/proven/", proven_math_small, COUNT(proven_math_small), objdir, objs, sizeof objs))
         return 1;
     // a stack of 1 MB: the compiler recurses into nested blocks
     static char cmd[20000];
@@ -1131,7 +1429,7 @@ static int check_headers(int *problems) {
     fputs("#include \"pinax_proven.h\"\nint pinax_adapter_check(void) { return PINAX_OK; }\n", f);
     fclose(f);
     snprintf(cmd, sizeof cmd,
-             "%s -std=c23 -Wall -Wextra -pedantic -Werror -Iinclude -Ivendor/proven/include -fsyntax-only "
+             "%s -std=c23 -Wall -Wextra -pedantic -Werror -Iinclude -Ivendor/proven/include -Ivendor/proven/math/include -fsyntax-only "
              "build/check/adapter.c", cc);
     *problems += run(cmd);
     return 0;
@@ -1245,6 +1543,8 @@ int main(int argc, char **argv) {
         return cmd_wasm();
     if (strcmp(command, "shared") == 0)
         return cmd_shared(&t);
+    if (strcmp(command, "core") == 0)
+        return cmd_core(&t);
     if (strcmp(command, "abi") == 0) {
         // The binary interface of the public headers against the baselines (RFC-0058 D, D0116); it needs
         // clang (every target compiled only) and the built deliverables for the symbol lines.
@@ -1255,7 +1555,7 @@ int main(int argc, char **argv) {
         return run("python3 tests/abi/abi.py");
     }
     if (strcmp(command, "all") == 0)
-        return cmd_check() || cmd_freestanding() || cmd_test(&t) || cmd_contract(&t) || cmd_dist(&t);
+        return cmd_check() || cmd_freestanding() || cmd_test(&t) || cmd_contract(&t) || cmd_dist(&t) || cmd_core(&t);
     if (strcmp(command, "clean") == 0)
         return run("rm -rf build");
     fprintf(stderr, "nob: unknown command %s\n", command);

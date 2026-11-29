@@ -1374,6 +1374,10 @@ PNX_INLINE int pnx_sheet_status(pinax_state *st, pnx_sheet_result e) {
 }
 
 PNX_INLINE int pnx_sheet_exec(pinax_state *st, int64_t *R, pnx_scell *S, uint32_t w, uint32_t x) {
+#if defined(PINAX_NO_SHEET) // the module sheet is left out of this build (D0122): the loader refuses its instructions
+    (void)st, (void)R, (void)S, (void)w, (void)x;
+    return PINAX_ERR_FORMAT;
+#else
     const pnx_global *g = &st->globals[PNX_GX(st, x)];
     uint8_t         *b = g->ptr + 8;
     const uint32_t   cap = g->capacity;
@@ -1501,9 +1505,16 @@ PNX_INLINE int pnx_sheet_exec(pinax_state *st, int64_t *R, pnx_scell *S, uint32_
         out = 0;
         if (OP_C(w) == PNX_SHW_LOAD_CSV)
             e = pnx_sheet_load_csv(b, cap, ob, olen, (int)r[0] == r[0] ? (int)r[0] : -1, &out, &work);
-        else if (OP_C(w) == PNX_SHW_LOAD_XLSX)
-            e = pnx_sheet_load_xlsx(b, cap, ob, olen, ocap, (int)r[0] == r[0] ? (int)r[0] : -1, r[1], &out, &work);
-        else {
+        else if (OP_C(w) == PNX_SHW_LOAD_XLSX) {
+            // With a budget, no more inflating than the run was given can pay, 16 bytes to an instruction (RFC-0059 I7):
+            // `left` as the run started or the task's turn took it, the budget before the turn (a turn limit shares
+            // the work, it does not stop it). A turn limit alone sets no limit.
+            uint64_t pay = st->left;
+            if (st->task && st->task->turns && st->task->outer > pay)
+                pay = st->task->outer;
+            const uint64_t limit = !st->budget ? UINT64_MAX : pay > UINT64_MAX / 16 ? UINT64_MAX : pay * 16;
+            e = pnx_sheet_load_xlsx(b, cap, ob, olen, ocap, (int)r[0] == r[0] ? (int)r[0] : -1, r[1], limit, &out, &work);
+        } else {
             e = OP_C(w) == PNX_SHW_SAVE_CSV ? pnx_sheet_save_csv(b, cap, ob, ocap, &out, &work)
                                              : pnx_sheet_save_xlsx(b, cap, ob, ocap, &out, &work);
             const uint64_t len = e == PNX_SH_OK ? (uint64_t)out : 0;
@@ -1516,6 +1527,7 @@ PNX_INLINE int pnx_sheet_exec(pinax_state *st, int64_t *R, pnx_scell *S, uint32_
     default: return PINAX_ERR_STATE;
     }
     return pnx_sheet_status(st, e);
+#endif
 }
 PNX_OP(SHEET) { return pnx_sheet_exec(st, R, S, w, x); }
 PNX_OP(SHEETF) { return pnx_sheet_exec(st, R, S, w, x); }
@@ -3017,6 +3029,9 @@ PNX_OP(FLOP) {
     case PNX_FL_EQ: r = a == b; break;
     case PNX_FL_LT: r = a < b; break;
     case PNX_FL_LE: r = a <= b; break;
+    case PNX_FL_MIN: case PNX_FL_MAX:
+        r = pnx_float_math2(x, R[OP_B(w)], R[OP_C(w)]);
+        break;
     default: return PINAX_ERR_FORMAT;
     }
     R[OP_A(w)] = r;
@@ -3040,6 +3055,9 @@ PNX_OP(FLUN) {
     case PNX_FU_IS_FINITE: r = ((uint64_t)a & UINT64_C(0x7ff0000000000000)) != UINT64_C(0x7ff0000000000000); break;
     case PNX_FU_ORDER_HI: r = pnx_float_order(a); break; // a NaN above everything: what maximum compares
     case PNX_FU_ORDER_LO: r = pnx_f64_is_nan(a) ? INT64_MIN : pnx_float_order(a); break; // below: minimum
+    case PNX_FU_SQRT: case PNX_FU_FLOOR: case PNX_FU_CEIL: case PNX_FU_TRUNC: case PNX_FU_ROUND:
+        r = pnx_float_math1(x, a);
+        break;
     default: return PINAX_ERR_FORMAT;
     }
     R[OP_A(w)] = r;

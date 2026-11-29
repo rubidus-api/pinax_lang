@@ -1,0 +1,11 @@
+rem run
+use io .
+use f .
+use math .
+def hypot x float, y float gives float do x x f.mul y y f.mul f.add f.sqrt end
+def demo do
+  args 3e0 4e0 hypot " " 2.5e0 f.round " " 2e0 0.5e0 math.pow " " 1e0 1e0 math.atan2 4e0 f.mul . cat io.println
+  0e0 0e0 f.div to nan
+  args nan 1e0 f.max " " -1e0 math.log . cat io.println  rem a NaN passes on here too
+end
+demo

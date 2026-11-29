@@ -18,8 +18,6 @@
 !/docs/manual/
 !/docs/tools/
 !/docs/playground/
-!/docs/index.html
-!/docs/style.css
 !/docs/.nojekyll
 
 # The blocks below come from the bootstrap kit. With the whitelist above they

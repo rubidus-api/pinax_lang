@@ -2,6 +2,8 @@
 // direction, a token or a field at a time, written straight into a buffer. No tree is built.
 #include "pinax_internal.h"
 
+#if !defined(PINAX_NO_JSON) // the modules json and csv may each be left out of a build (D0122)
+
 static bool jsn_space(uint8_t b) { return b == ' ' || b == '\t' || b == '\n' || b == '\r'; }
 
 static bool jsn_literal(const uint8_t *s, uint32_t n, uint32_t at, const char *w, uint32_t len) {
@@ -237,6 +239,9 @@ uint32_t pnx_json_quote(const uint8_t *in, uint32_t n, uint8_t *out, uint64_t ca
     return o > UINT32_MAX - 1 ? UINT32_MAX : (uint32_t)o;
 }
 
+#endif // !PINAX_NO_JSON
+
+#if !defined(PINAX_NO_CSV) // the module csv may be left out of a build (D0122)
 // ---- csv ----------------------------------------------------------------------------------
 
 // One field at the front of `s`: where its text lies (`start`, `len`; with doubled quotes when
@@ -320,6 +325,9 @@ uint32_t pnx_csv_quote(const uint8_t *in, uint32_t n, uint8_t *out, uint64_t cap
     return (uint32_t)o;
 }
 
+#endif // !PINAX_NO_CSV
+
+#if !defined(PINAX_NO_JSON) // the module json may be left out of a build (D0122); csv stays
 // ---- RFC-0046: a value by path, validity, minify and pretty ---------------------------------------------
 
 // Strict JSON (RFC 8259) for `valid`, `minify` and `pretty`; json.next above is lenient on purpose (it reads a
@@ -675,3 +683,4 @@ int pnx_json_at(const uint8_t *s, uint32_t n, const uint8_t *path, uint32_t pn, 
     *kind = k;
     return 1;
 }
+#endif // !PINAX_NO_JSON

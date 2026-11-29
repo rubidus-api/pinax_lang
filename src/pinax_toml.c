@@ -3,6 +3,8 @@
 // several lines is decoded (pnx_toml_decode), and then by the caller into the region.
 #include "pinax_internal.h"
 
+#if !defined(PINAX_NO_TOML) // the module toml may be left out of a build (D0122)
+
 #define TML_SEGS 16
 #define TML_STEPS 40
 #define TML_ARRAYS 32
@@ -1521,3 +1523,6 @@ int pnx_toml_remove(const uint8_t *s, uint32_t n, const uint8_t *path, uint32_t 
     tw_put(&w, s + st.past, n - st.past);
     return tw_finish(&w, outlen, mem, memlen);
 }
+#else
+typedef int pnx_toml_toml_left_out; // an empty file is not ISO C
+#endif // !PINAX_NO_TOML

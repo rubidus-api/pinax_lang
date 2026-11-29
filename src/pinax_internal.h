@@ -106,8 +106,10 @@ pnx_sheet_result pnx_sheet_order_by(uint8_t *b, uint32_t cap, int64_t col, bool 
 pnx_sheet_result pnx_sheet_compact(uint8_t *b, uint32_t cap);
 // The files (pinax_sheetio.c, RFC-0045). `charge` takes the bytes worked on.
 pnx_sheet_result pnx_sheet_load_csv(uint8_t *b, uint32_t cap, uint8_t *src, uint64_t n, int mode, int64_t *added, uint64_t *charge);
+// limit: the most work the run can pay, in the bytes of *charge (UINT64_MAX: no budget); a part that would take the
+// work past it is not inflated and the load answers PNX_SH_FULL (RFC-0059 I7).
 pnx_sheet_result pnx_sheet_load_xlsx(uint8_t *b, uint32_t cap, uint8_t *src, uint64_t n, uint64_t srccap, int mode, int64_t sheet,
-                                     int64_t *added, uint64_t *charge);
+                                     uint64_t limit, int64_t *added, uint64_t *charge);
 pnx_sheet_result pnx_sheet_save_csv(uint8_t *b, uint32_t cap, uint8_t *dst, uint64_t dstcap, int64_t *len, uint64_t *charge);
 pnx_sheet_result pnx_sheet_save_xlsx(uint8_t *b, uint32_t cap, uint8_t *dst, uint64_t dstcap, int64_t *len, uint64_t *charge);
 
@@ -273,6 +275,35 @@ static const pnx_txword pnx_txwords[PNX_TXW_COUNT] = {
     PNX_TEXT_WORDS(X)
 #undef X
 };
+// Standard modules a build may leave out (D0122): PINAX_NO_REX, PINAX_NO_JSON, PINAX_NO_CSV, PINAX_NO_SHEET,
+// PINAX_NO_TOML, PINAX_NO_MD when compiling the core. `m` is a number of standard_module() (99: json's own words).
+static inline bool pnx_module_built(uint32_t m) {
+    switch (m) {
+#if defined(PINAX_NO_REX)
+    case 7: return false;
+#endif
+#if defined(PINAX_NO_JSON)
+    case 8: case 99: return false;
+#endif
+#if defined(PINAX_NO_CSV)
+    case 9: return false;
+#endif
+#if defined(PINAX_NO_SHEET)
+    case 10: return false;
+#endif
+#if defined(PINAX_NO_TOML)
+    case 11: return false;
+#endif
+#if defined(PINAX_NO_MD)
+    case 12: return false;
+#endif
+    default: return true;
+    }
+}
+static inline const char *pnx_std_module_name(uint32_t m) {
+    return m == 7 ? "rex" : m == 8 || m == 99 ? "json" : m == 9 ? "csv" : m == 10 ? "sheet" : m == 11 ? "toml" : m == 12 ? "md" : "?";
+}
+
 static inline bool pnx_txhas(const char *s, char c) {
     for (; *s; ++s)
         if (*s == c)
@@ -671,6 +702,10 @@ extern const pnx_opinfo pnx_ops_info[PNX_OP_COUNT];
 
 // Counts the int and str parameters and results of "(a int, b str gives r int or fail)".
 bool pnx_signature_counts(const char *signature, pnx_counts *out);
+// The functions of `math` on the bits of binary64 values (src/pinax_float.c, RFC-0056 phase 3, D0119, D0120):
+// `op` a PNX_FU_ or PNX_FL_ number; a NaN result is the one quiet NaN.
+int64_t pnx_float_math1(uint32_t op, int64_t a);
+int64_t pnx_float_math2(uint32_t op, int64_t a, int64_t b);
 // The narrow types of a signature (RFC-0025): for the first PNX_MAX_WIDTHS integer arguments and
 // results, a width code plus one where the type is u8 u16 u32 i8 i16 i32, else 0. False when a
 // narrow type lies beyond that many.
@@ -828,7 +863,7 @@ void pnx_program_restore(pinax_state *state, const pnx_program *program);
 pinax_err pnx_load_container(pinax_state *state, pinax_str bytecode);
 // The program of the state as one container made for an empty state (base zero), for tests and
 // the fuzzer: the bytes written, or 0 when `cap` is too small or the state holds no program.
-size_t pnx_program_bytes(const pinax_state *state, unsigned char *out, size_t cap);
+size_t pnx_program_bytes(const pinax_state *state, unsigned char *out, size_t cap); // also one with load code
 typedef struct span {
     uint32_t begin, end; // instruction indexes of one word
 } span;
@@ -857,6 +892,7 @@ void pnx_ctx_save(const pinax_state *state, pnx_context *context);
 // one running end, and the run is put back at `context`.
 void pnx_tasks_unwind(pinax_state *state, pnx_task *task, const pnx_context *context);
 // The name of source module `number`; empty when it has none.
+#define PNX_LOAD_WORD "(load)" // the word of the code outside definitions
 pinax_str pnx_module_name(const pinax_state *state, uint32_t number);
 uint32_t pnx_module_number(const pinax_state *state, const char *name, size_t length);
 

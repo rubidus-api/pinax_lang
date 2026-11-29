@@ -11,6 +11,8 @@
 // downward, so sheet data and indexes share the free middle and nothing is reserved in advance.
 #include "pinax_internal.h"
 
+#if !defined(PINAX_NO_SHEET) // the module sheet may be left out of a build (D0122)
+
 #define MAGIC 0x33544853u // "SHT3": since 0.36.1 a cell may be a float (T_WFLOAT); an older processor refuses such a book
 #define MAGIC_OLD 0x32544853u // "SHT2": a book of 0.36.0 and before, which opens as it did
 #define HDR 256u
@@ -1543,3 +1545,6 @@ pnx_sheet_result pnx_sheet_compact(uint8_t *b, uint32_t cap) {
     regions_compact(b);
     return PNX_SH_OK;
 }
+#else
+typedef int pnx_sheet_sheet_left_out; // an empty file is not ISO C
+#endif // !PINAX_NO_SHEET

@@ -17,6 +17,7 @@
  *   clock   now_ms monotonic_ns (gives int)        sleep (ms int)
  *   random  random (gives int)   random_below (n int gives int)   seed (n int)
  *   sqlite  (RFC-0043) see pinax_host_register_sqlite below
+ *   math    exp log pow sin cos tan atan2, see pinax_host_register_math below
  *   env     arg_count (gives int)   arg (i int gives s str or fail)   getenv (name str gives s str or fail)
  */
 #ifndef PINAX_HOST_H
@@ -48,6 +49,12 @@ PINAX_HOST_API pinax_err pinax_host_register_all(pinax_state *state);
  * write any database file the process can open (also by ATTACH): register it as you would "file".
  * (pnx built with PNX_SQLITE=0 has no sqlite: ./nob reads that variable.) */
 PINAX_HOST_API pinax_err pinax_host_register_sqlite(pinax_state *state);
+/* The module "math" (D0121): exp log sin cos tan (x float gives r float), pow (x float, y float gives r float),
+ * atan2 (y float, x float gives r float), each correctly rounded, the same bits on every build. It is in an archive
+ * of its own, which a host links or leaves out: libpinax_math.a (fast: some hundreds of KiB) or libpinax_math_small.a
+ * (the same results, some KiB, about a hundred times slower), and pinax_math.c beside pinax.c (the small one). Not
+ * registered by pinax_host_register_all. f.sqrt f.floor f.ceil f.trunc f.round f.min f.max are in the core. */
+PINAX_HOST_API pinax_err pinax_host_register_math(pinax_state *state);
 /* Process-wide memory limits of SQLite in bytes: a soft one (caches shrink) and a hard one (an
  * allocation past it fails as err.full). 0 is no limit; a negative value leaves it as it is.
  * Defaults 64 MiB and 256 MiB. May be called before or after registering. */

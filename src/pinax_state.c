@@ -931,6 +931,24 @@ static const char *check_word(const pinax_state *st, uint32_t index, span range,
             return "code: unknown operation or width of a narrow instruction";
         if ((op == PNX_FLOP && x >= PNX_FL_COUNT) || (op == PNX_FLUN && x >= PNX_FU_COUNT))
             return "code: unknown operation of a float instruction";
+        { // an instruction of a standard module this build leaves out (D0122)
+            const uint32_t m =
+                op == PNX_XMATCH || op == PNX_XCUT || op == PNX_XNEXT || op == PNX_XSPLIT || op == PNX_XCAPI ||
+                        op == PNX_XSTEP || op == PNX_XREPL || op == PNX_XCOMP ? 7
+                : op == PNX_JNEXT || op == PNX_JSKIP || op == PNX_JPUTI || op == PNX_JPUTIW || op == PNX_JPUTS ||
+                        op == PNX_JPUTSW ? 8
+                : op == PNX_CNEXT || op == PNX_CPUTI || op == PNX_CPUTIW || op == PNX_CPUTS || op == PNX_CPUTSW ? 9
+                : op == PNX_SHEET || op == PNX_SHEETF || op == PNX_SHEETR || op == PNX_SHEETRF ? 10
+                : (op == PNX_TXT || op == PNX_TXTF || op == PNX_TXTW || op == PNX_TXTWF) && c < PNX_TXW_COUNT
+                        ? pnx_txwords[c].module : 0;
+            if (m && !pnx_module_built(m))
+                return m == 7 ? "code: an instruction of rex, which this build leaves out"
+                     : m == 9 ? "code: an instruction of csv, which this build leaves out"
+                     : m == 10 ? "code: an instruction of sheet, which this build leaves out"
+                     : m == 11 ? "code: an instruction of toml, which this build leaves out"
+                     : m == 12 ? "code: an instruction of md, which this build leaves out"
+                               : "code: an instruction of json, which this build leaves out";
+        }
         if (info.second == PNX_X_SREG && x >= word->str_cells)
             return "code: register outside the window";
         { // string registers an instruction changes in place, or more than one it writes, are all
@@ -1959,6 +1977,9 @@ pinax_err pnx_load_container(pinax_state *st, pinax_str bytecode) {
         (uint64_t)base.n_code + h.n_code > st->region_len || (uint64_t)base.n_words + h.n_words > UINT32_MAX / 2 ||
         (uint64_t)base.n_strbytes + h.n_strbytes > UINT32_MAX / 2 || (uint64_t)base.n_errs + h.n_errs > PNX_MAX_ERRS)
         return fail(st, PINAX_ERR_FORMAT, "bytecode: sizes do not add up or exceed the P0 limits");
+    if (h.n_modules > 256 || (base.n_words && h.n_modules) || h.first_module > h.n_sconst ||
+        h.n_modules > h.n_sconst - h.first_module || (!h.n_modules && h.first_module))
+        return fail(st, PINAX_ERR_FORMAT, "bytecode: the names of the modules do not add up");
     const bool redefines = h.redefine_old != no_word || h.redefine_new != no_word;
     if (redefines && (!st->head || h.redefine_old >= base.n_words || h.redefine_new < base.n_words ||
                       h.redefine_new >= base.n_words + h.n_words))
@@ -2013,7 +2034,9 @@ pinax_err pnx_load_container(pinax_state *st, pinax_str bytecode) {
                             .n_locals = base.n_locals + h.n_locals,
                             .n_errs = base.n_errs + h.n_errs,
                             .redefine_old = no_word,
-                            .redefine_new = no_word};
+                            .redefine_new = no_word,
+                            .n_modules = base.n_modules + h.n_modules, // one of the two is 0, checked above
+                            .first_module = base.n_modules ? base.first_module : h.first_module};
     st->head = &st->counts;
     const pnx_head *const now = st->head;
     pnx_wordrec *const words = (pnx_wordrec *)(uintptr_t)st->words;
@@ -2254,6 +2277,19 @@ pinax_err pnx_load_container(pinax_state *st, pinax_str bytecode) {
         if (rec.length == 0 || rec.length > 31 || rec.offset > now->n_strbytes || rec.length > now->n_strbytes - rec.offset)
             goto rollback;
     }
+    why = "bytecode: bad name of a module";
+    for (uint32_t k = 0; k < h.n_modules; ++k) { // written as a module's name is, or empty
+        pnx_sconst rec;
+        __builtin_memcpy(&rec, &st->sconst[h.first_module + k], sizeof rec);
+        if (rec.length > 31 || rec.offset > now->n_strbytes || rec.length > now->n_strbytes - rec.offset)
+            goto rollback;
+        const uint8_t *text = st->segment[PNX_SEG_CONST] + rec.offset;
+        for (uint32_t j = 0; j < rec.length; ++j) {
+            const uint8_t ch = text[j];
+            if (!((ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || ch == '_' || (j && ch >= '0' && ch <= '9')))
+                goto rollback;
+        }
+    }
     why = "bytecode: bad local record";
     for (uint32_t k = base.n_locals; k < now->n_locals; ++k) {
         pnx_localrec rec;
@@ -2324,17 +2360,27 @@ rollback:
     return fail(st, err, why);
 }
 
-// The program as one container for an empty state (base zero): the fuzzer and tests read it.
-size_t pnx_program_bytes(const pinax_state *st, unsigned char *out, size_t cap) {
-    if (!st->head)
-        return 0;
+// The program as one container for an empty state (base zero). Gives its length; written only when it fits.
+static uint64_t program_container(const pinax_state *st, unsigned char *out, size_t cap) {
     pnx_head h = *st->head;
     h.base_words = h.base_globals = h.base_imports = h.base_iconst = h.base_sconst = h.base_code = h.base_strbytes =
         h.base_lines = h.base_locals = h.base_errs = 0;
     h.redefine_old = h.redefine_new = no_word;
+    // the modules' names lie in the declaration tables: they go in as string constants after the program's own. A
+    // program that came from a container has them there already.
+    const uint32_t n_names = st->symbols.kept ? st->symbols.n[PNX_SYM_SRCMODS] : 0;
+    uint32_t name_bytes = 0;
+    for (uint32_t k = 0; k < n_names; ++k)
+        name_bytes += (uint32_t)pnx_module_name(st, k).len;
+    if (n_names) {
+        h.n_modules = n_names;
+        h.first_module = h.n_sconst;
+        h.n_sconst += n_names;
+        h.n_strbytes += name_bytes;
+    }
     const uint64_t total = container_bytes(&h);
     if (total > cap)
-        return 0;
+        return total;
     unsigned char *p = out;
     __builtin_memcpy(p, &h, sizeof h);
     p += sizeof h;
@@ -2342,9 +2388,60 @@ size_t pnx_program_bytes(const pinax_state *st, unsigned char *out, size_t cap) 
         const size_t bytes = (size_t)part_count(st, part) * part_item[part];
         if (bytes)
             __builtin_memcpy(p, part_get(st, part), bytes);
+        if (part == PNX_PART_WORDS) { // a name once taken from an older word is the word's own here
+            for (uint32_t k = 0; k < st->head->n_words; ++k)
+                p[(size_t)k * sizeof(pnx_wordrec) + __builtin_offsetof(pnx_wordrec, reserved)] = 0;
+        }
         p += bytes;
+        if (part == PNX_PART_SCONST) {
+            uint32_t at = st->head->n_strbytes;
+            for (uint32_t k = 0; k < n_names; ++k, p += sizeof(pnx_sconst)) {
+                const pnx_sconst rec = {at, (uint32_t)pnx_module_name(st, k).len};
+                __builtin_memcpy(p, &rec, sizeof rec);
+                at += rec.length;
+            }
+        } else if (part == PNX_PART_STRBYTES) {
+            for (uint32_t k = 0; k < n_names; ++k) {
+                const pinax_str text = pnx_module_name(st, k);
+                if (text.len)
+                    __builtin_memcpy(p, text.ptr, text.len);
+                p += text.len;
+            }
+        }
     }
-    return (size_t)total;
+    return total;
+}
+
+size_t pnx_program_bytes(const pinax_state *st, unsigned char *out, size_t cap) {
+    if (!st->head)
+        return 0;
+    const uint64_t total = program_container(st, out, cap);
+    return total > cap ? 0 : (size_t)total;
+}
+
+pinax_err pinax_bytecode_save(pinax_state *st, pinax_mem out, size_t *written) {
+    if (!PNX_CB_ALLOWS_OR_NULL(st, 0))
+        return pnx_refused_in_callback(st);
+    if (!st || !written || (!out.ptr && out.len))
+        return PINAX_ERR_ARGUMENT;
+    *written = 0;
+    if (!st->head)
+        return fail(st, PINAX_ERR_STATE, "no code loaded");
+    if (st->host_cur || st->nest || st->loading)
+        return fail(st, PINAX_ERR_STATE, "a load is not finished or a host procedure is running");
+    for (uint32_t k = 0; k < st->head->n_words; ++k) {
+        if (text_equal(st->words[k].name, PNX_LOAD_WORD))
+            return fail(st, PINAX_ERR_STATE,
+                        "a source has code outside definitions, which loading bytecode does not run; write it as a procedure");
+        // the loader takes the code in the order of the words: a body traded by redefine is out of it
+        if (st->words[k].entry != (k ? st->words[k - 1].entry + st->words[k - 1].length : 0))
+            return fail(st, PINAX_ERR_STATE, "a procedure was redefined in this state; load the sources anew and save that");
+    }
+    const uint64_t total = program_container(st, out.ptr, out.len);
+    if (total > SIZE_MAX)
+        return fail(st, PINAX_ERR_NO_ROOM, "the program is larger than memory");
+    *written = (size_t)total;
+    return total > out.len ? fail(st, PINAX_ERR_NO_ROOM, "the room given is too small for the bytecode") : PINAX_OK;
 }
 
 // ---- finding and running -----------------------------------------------------------------
@@ -4372,8 +4469,13 @@ typedef struct pnx_image_head {
 static_assert(sizeof(pnx_image_head) == 64, "the head of an image keeps the state 16-byte aligned");
 
 // FNV-1a over the sizes and a few places of what the block holds, and the numbers its code
-// and texts depend on: a build that differs in any of them refuses the image.
+// and texts depend on: a build that differs in any of them refuses the image. The standard modules
+// the build holds are among them (D0122): an image is not checked instruction by instruction as a
+// container is, so a build without json must not open one whose code may call it.
 static uint64_t image_layout(void) {
+    uint64_t built = 0;
+    for (uint32_t m = 7; m <= 12; ++m)
+        built |= (uint64_t)pnx_module_built(m) << m;
     const uint64_t parts[] = {sizeof(pinax_state), sizeof(pnx_task), sizeof(pnx_global), sizeof(pnx_host),
                               sizeof(pnx_handle_slot), sizeof(pnx_handle_type), sizeof(pnx_context),
                               sizeof(pnx_scell), sizeof(pnx_frame), sizeof(pnx_counts), sizeof(void *),
@@ -4381,7 +4483,7 @@ static uint64_t image_layout(void) {
                               offsetof(pinax_state, counts),
                               offsetof(pinax_state, globals), offsetof(pinax_state, main), offsetof(pnx_task, ctx),
                               offsetof(pnx_global, own), offsetof(pnx_global, shared), offsetof(pnx_host, fn), PNX_OP_COUNT, PNX_CONTAINER_VERSION,
-                              PINAX_FORMAT, pnx_static_len, PNX_SEG_COUNT, PNX_MAX_HOSTS, PNX_MAX_HANDLE_TYPES};
+                              PINAX_FORMAT, pnx_static_len, PNX_SEG_COUNT, PNX_MAX_HOSTS, PNX_MAX_HANDLE_TYPES, built};
     uint64_t hash = 0xcbf29ce484222325u;
     for (size_t k = 0; k < sizeof parts / sizeof parts[0]; ++k)
         hash = (hash ^ parts[k]) * 0x100000001b3u;
@@ -4443,16 +4545,22 @@ pinax_err pnx_run_code(pinax_state *st) {
     return pnx_execute(st);
 }
 
+#if !defined(PINAX_NO_NATIVE) // exported code only
 pinax_err pnx_leave_native(pinax_state *st) {
     ++st->native_leaves;
     return pnx_execute_prefix(st);
 }
+#endif
 
 pinax_err pinax_native_attach(pinax_state *st, const pinax_native *native) {
     if (!PNX_CB_ALLOWS_OR_NULL(st, 0))
         return pnx_refused_in_callback(st);
     if (!st || (native && (native->struct_size != sizeof *native || !native->run || (native->code_words == 0) != (native->words == 0))))
         return PINAX_ERR_ARGUMENT;
+#if defined(PINAX_NO_NATIVE) // the bodies exported code needs are not built (pinax_vm.c)
+    if (native)
+        return fail(st, PINAX_ERR_ARGUMENT, "exported code is not in this build of the library");
+#endif
     if (st->suspended || st->host_cur || st->loading)
         return fail(st, PINAX_ERR_STATE, "a run is not finished");
     st->native = native;

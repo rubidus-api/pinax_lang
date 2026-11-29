@@ -262,11 +262,25 @@ export const WORDS = [
   ["f", "is_finite", "(a float gives bool)", "true when a is neither an infinity nor a NaN"],
   ["f", "from_int", "(n int gives float)", "the float nearest to n (ties to even)"],
   ["f", "to_int", "(a float gives int)", "the int cut toward zero; the fault overflow for a NaN or a value out of range"],
+  ["f", "sqrt", "(a float gives float)", "the square root; a NaN below zero, -0.0 for -0.0"],
+  ["f", "floor", "(a float gives float)", "the integer below, above, toward zero, as a float (-0.5e0 f.ceil is -0.0)"],
+  ["f", "ceil", "(a float gives float)", "the integer below, above, toward zero, as a float (-0.5e0 f.ceil is -0.0)"],
+  ["f", "trunc", "(a float gives float)", "the integer below, above, toward zero, as a float (-0.5e0 f.ceil is -0.0)"],
+  ["f", "round", "(a float gives float)", "the nearest integer, halfway away from zero (2.5e0 gives 3.0, -2.5e0 gives -3.0)"],
+  ["f", "min", "(a float, b float gives float)", "the smaller, the larger; a NaN when either is a NaN; -0.0 is below +0.0"],
+  ["f", "max", "(a float, b float gives float)", "the smaller, the larger; a NaN when either is a NaN; -0.0 is below +0.0"],
   ["io", "print", "(s str)", "writes to standard output; println adds a line break (LF)"],
   ["io", "println", "(s str)", "writes to standard output; println adds a line break (LF)"],
   ["io", "eprint", "(s str)", "writes to standard error"],
   ["io", "read_line", "(gives line str or fail)", "one line of standard input, without its line break; err.not_found at the end of input"],
   ["io", "read_line_into", "(buf buffer or fail)", "appends one line to a buffer"],
+  ["math", "exp", "(x float gives r float)", "e to the power x; the natural logarithm (a NaN below zero, -inf at zero)"],
+  ["math", "log", "(x float gives r float)", "e to the power x; the natural logarithm (a NaN below zero, -inf at zero)"],
+  ["math", "pow", "(x float, y float gives r float)", "x to the power y (a NaN for a negative x and a y that is not an integer)"],
+  ["math", "sin", "(x float gives r float)", "of x in radians; a NaN for an infinity"],
+  ["math", "cos", "(x float gives r float)", "of x in radians; a NaN for an infinity"],
+  ["math", "tan", "(x float gives r float)", "of x in radians; a NaN for an infinity"],
+  ["math", "atan2", "(y float, x float gives r float)", "the angle of the point (x, y) in radians, from \u2212\u03c0 to \u03c0"],
 ];
 // [module, what it is]: what `use` and set_order take
 export const MODULES = [
@@ -284,4 +298,5 @@ export const MODULES = [
   ["md", "Markdown"],
   ["f", "floating-point computation"],
   ["io", "standard input and output"],
+  ["math", "functions of float"],
 ];

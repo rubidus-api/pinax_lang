@@ -9,6 +9,8 @@
 // image. Layout: the head, `n_inst` instructions of 8 bytes, `n_sets` byte sets of 32 bytes.
 #include "pinax_internal.h"
 
+#if !defined(PINAX_NO_REX) // the module rex may be left out of a build (D0122)
+
 enum {
     RX_BYTE,   // a: the byte
     RX_RANGE,  // a .. b
@@ -719,3 +721,6 @@ int pnx_rex_search(const uint8_t *prog, uint32_t plen, const uint8_t *s, uint32_
         found[1] = found[0];
     return matched;
 }
+#else
+typedef int pnx_rex_rex_left_out; // an empty file is not ISO C
+#endif // !PINAX_NO_REX

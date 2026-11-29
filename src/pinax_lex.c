@@ -2,6 +2,8 @@
 // section 2. Number values and UTF-8 come from the vendored proven (D0017).
 #include "pinax_lex.h"
 
+#if !defined(PINAX_NO_COMPILER)
+
 #include "proven/float_parse.h"
 #include "proven/scan.h"
 #include "proven/utf.h"
@@ -706,3 +708,4 @@ bool pnx_lex_next(pnx_lexer *lx, pnx_token *t) {
     lx->prev_word = t->kind == PNX_T_RESERVED ? t->word : PNX_KW_NONE;
     return true;
 }
+#endif // !PINAX_NO_COMPILER

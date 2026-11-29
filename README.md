@@ -5,8 +5,8 @@
 A small, fast scripting language to embed in C programs, with fixed, flat memory.
 
 > **Status: early, and it runs.** Source files compile and run, from the command `pnx` and
-> from a C program. The language is not complete (no floating point
-> yet), the current release is the one in the line above, and the bytecode format carries no promise.
+> from a C program. The language is not complete, the current release
+> is the one in the line above, and the bytecode format carries no promise.
 >
 > **Moving a script written before 0.31.0:** the syntax changed then (`word` is `def`, no parentheses
 > in a signature, `match` for `case`, `break N .`); the old forms are refused with a message that names

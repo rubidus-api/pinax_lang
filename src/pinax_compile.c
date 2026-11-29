@@ -117,6 +117,7 @@ typedef struct sig {
     signames *names; // NULL: none written, or dropped
 } sig;
 
+#if !defined(PINAX_NO_COMPILER)
 static name sig_in_name(const sig *s, uint32_t k) {
     return s->names ? s->names->all[k] : (name){0};
 }
@@ -124,6 +125,8 @@ static name sig_in_name(const sig *s, uint32_t k) {
 static name sig_out_name(const sig *s, uint32_t k) {
     return s->names ? s->names->all[s->names->n_in + k] : (name){0};
 }
+
+#endif // !PINAX_NO_COMPILER
 
 typedef struct wordsym {
     name     name;
@@ -373,6 +376,7 @@ static size_t index_bytes(uint32_t cap) {
     return cap ? ((size_t)cap + 2) * sizeof(uint32_t) : 0; // the count, and a word to keep 8-byte sizes
 }
 
+#if !defined(PINAX_NO_COMPILER)
 typedef struct comp {
     pinax_state *st;
     const char  *file;
@@ -1913,7 +1917,7 @@ enum {
     BW_RX_MATCHES, BW_RX_SPLIT, BW_RX_REPLACE, BW_RX_REPLACE_INTO, BW_WAIT_TAKE, BW_WAIT_PUT, BW_RESCALE, BW_TO_DEC,
     BW_SORT, BW_SORT_DESC, BW_SORT_BY, BW_SORT_BY_DESC,
     BW_F_ADD, BW_F_SUB, BW_F_MUL, BW_F_DIV, BW_F_NEG, BW_F_ABS, BW_NEAR, BW_IS_NAN, BW_IS_FINITE, BW_TO_FLOAT,
-    BW_F_TO_INT, BW_STR_TO_FLOAT
+    BW_F_TO_INT, BW_STR_TO_FLOAT, BW_F_SQRT, BW_F_FLOOR, BW_F_CEIL, BW_F_TRUNC, BW_F_ROUND, BW_F_MIN, BW_F_MAX
 };
 static const struct builtin {
     const char *name;
@@ -1973,6 +1977,9 @@ static const struct builtin {
     {"div", BW_F_DIV, 13},          {"neg", BW_F_NEG, 13},         {"abs", BW_F_ABS, 13},
     {"near", BW_NEAR, 13},          {"is_nan", BW_IS_NAN, 13},     {"is_finite", BW_IS_FINITE, 13},
     {"from_int", BW_TO_FLOAT, 13},  {"to_int", BW_F_TO_INT, 13},   {"to_float", BW_STR_TO_FLOAT, 1},
+    {"sqrt", BW_F_SQRT, 13},        {"floor", BW_F_FLOOR, 13},     {"ceil", BW_F_CEIL, 13},
+    {"trunc", BW_F_TRUNC, 13},      {"round", BW_F_ROUND, 13},     {"min", BW_F_MIN, 13},
+    {"max", BW_F_MAX, 13},
 };
 
 // A word of the core (module 0, written bare) or of a standard module (1: str, 2: fmt, written
@@ -8044,6 +8051,14 @@ static bool builtin(comp *c, const struct builtin *w) {
         return float_op(c, false, PNX_FU_FROM_INT, TY_INT, TY_FLOAT, "f.from_int takes an int (str.to_float reads a str)");
     case BW_F_TO_INT: // toward zero; a NaN or a value outside int is the fault overflow
         return float_op(c, false, PNX_FU_TO_INT, TY_FLOAT, TY_INT, "f.to_int takes a float (str.to_int reads a str)");
+    case BW_F_SQRT: case BW_F_FLOOR: case BW_F_CEIL: case BW_F_TRUNC: case BW_F_ROUND: { // D0121; exp to atan2 are math
+        static const uint8_t subs[] = {PNX_FU_SQRT, PNX_FU_FLOOR, PNX_FU_CEIL, PNX_FU_TRUNC, PNX_FU_ROUND};
+        return float_op(c, false, subs[w->id - BW_F_SQRT], TY_FLOAT, TY_FLOAT,
+                        "f.sqrt, f.floor, f.ceil, f.trunc and f.round take a float");
+    }
+    case BW_F_MIN: case BW_F_MAX:
+        return float_op(c, true, w->id == BW_F_MIN ? PNX_FL_MIN : PNX_FL_MAX, TY_FLOAT, TY_FLOAT,
+                        "f.min and f.max take two float values");
     case BW_NEAR: return float_near(c);
     case BW_STR_TO_FLOAT: { // s str.to_float : the text read as a float; fails with format
         if (!need(c, 1))
@@ -9074,6 +9089,12 @@ static bool use_module(comp *c) {
         return syntax(c, "use is followed by the name of a module");
     const name n = tok_name(c);
     bool known = standard_module(n) != 0; // standard modules: part of the language
+    if (known && !pnx_module_built(standard_module(n))) { // left out of this build (D0122)
+        static char why[80];
+        __builtin_memcpy(why, n.text, n.length);
+        __builtin_memcpy(why + n.length, " is not in this build of the library", sizeof " is not in this build of the library");
+        return error(c, PINAX_ERR_NOT_FOUND, why);
+    }
     for (uint32_t k = 0; !known && k < c->st->n_hosts; ++k)
         known = name_eq(cname(c->st->hosts[k].module), n);
     if (!known && source_module(c, n) == NONE)
@@ -10418,7 +10439,7 @@ static void put_text(char *out, size_t cap, name n) {
     out[len] = '\0';
 }
 
-#define LOAD_WORD "(load)"
+#define LOAD_WORD PNX_LOAD_WORD
 
 // What the item just compiled declared belongs to this module, and is exported when `export`
 // stood before it. A data source exports all it declares.
@@ -10884,6 +10905,8 @@ static bool serialize(comp *c, const image *im, uint8_t **out, size_t *out_len) 
     return true;
 }
 
+#endif // !PINAX_NO_COMPILER
+
 // ---- the declarations, kept for the next load (RFC-0014, RFC-0026) --------------------------
 
 // The state keeps the compiler's tables for the loads after it, as parts of its own
@@ -11014,6 +11037,7 @@ uint64_t pnx_symbols_layout(uint64_t hash) {
     return hash;
 }
 
+#if !defined(PINAX_NO_COMPILER)
 // The tables of the loads before this one, read where they lie; the imports are copied (a few).
 static bool take_symbols(comp *c, image *im) {
     const pinax_state *st = c->st;
@@ -11230,27 +11254,38 @@ static bool place_parcels(pinax_state *st, keeping *k, const uint32_t *from) {
     return true;
 }
 
+#endif // !PINAX_NO_COMPILER
+
+// The names lie in the declaration tables, or, in a state that loaded bytecode, among the string constants.
+static uint32_t module_count(const pinax_state *st) {
+    return st->symbols.kept ? st->symbols.n[PNX_SYM_SRCMODS] : st->head ? st->head->n_modules : 0;
+}
+
 pinax_str pnx_module_name(const pinax_state *st, uint32_t number) {
-    const pnx_symbols *s = &st->symbols;
-    pinax_str out = {(const unsigned char *)"", 0};
-    if (s->kept && number < s->n[PNX_SYM_SRCMODS]) {
-        const name *n = (const name *)s->ptr[PNX_SYM_SRCMODS] + number;
-        if (n->length)
-            out = (pinax_str){(const unsigned char *)n->text, n->length};
+    if (number < module_count(st)) {
+        if (st->symbols.kept) {
+            const name *n = (const name *)st->symbols.ptr[PNX_SYM_SRCMODS] + number;
+            if (n->length)
+                return (pinax_str){(const unsigned char *)n->text, n->length};
+        } else {
+            const pnx_sconst rec = st->sconst[st->head->first_module + number];
+            if (rec.length)
+                return (pinax_str){st->segment[PNX_SEG_CONST] + rec.offset, rec.length};
+        }
     }
-    return out;
+    return (pinax_str){(const unsigned char *)"", 0};
 }
 
 uint32_t pnx_module_number(const pinax_state *st, const char *text, size_t length) {
-    const pnx_symbols *s = &st->symbols;
-    for (uint32_t k = 0; s->kept && k < s->n[PNX_SYM_SRCMODS]; ++k) {
-        const name *n = (const name *)s->ptr[PNX_SYM_SRCMODS] + k;
-        if (n->length == length && length && __builtin_memcmp(n->text, text, length) == 0)
+    for (uint32_t k = 0, n = module_count(st); length && k < n; ++k) {
+        const pinax_str m = pnx_module_name(st, k);
+        if (m.len == length && __builtin_memcmp(m.ptr, text, length) == 0)
             return k;
     }
     return UINT32_MAX;
 }
 
+#if !defined(PINAX_NO_COMPILER)
 // The name a source is loaded under is the name of its module when it is written like a name.
 static bool module_name(const char *file, size_t *length) {
     size_t n = 0;
@@ -11263,6 +11298,8 @@ static bool module_name(const char *file, size_t *length) {
     *length = n;
     return n > 0 && n <= 31;
 }
+
+#endif // !PINAX_NO_COMPILER
 
 // What the last pinax_eval() left (pinax.h).
 uint32_t pinax_eval_count(const pinax_state *st) {
@@ -11289,6 +11326,9 @@ pinax_err pinax_eval_value(const pinax_state *st, uint32_t index, pinax_value *o
         return PINAX_ERR_ARGUMENT;
     if (index >= st->eval_n)
         return PINAX_ERR_NOT_FOUND;
+#if defined(PINAX_NO_COMPILER) // no line was evaluated: there is no value (an image or a clone carries none)
+    return PINAX_ERR_NOT_FOUND;
+#else
     const tid type = st->eval_type[index];
     // the type's name, from the declarations the state keeps
     comp view = {.st = (pinax_state *)st};
@@ -11306,8 +11346,10 @@ pinax_err pinax_eval_value(const pinax_state *st, uint32_t index, pinax_value *o
     if (out->kind == PINAX_VALUE_ERR)
         out->s = pnx_err_label(st, out->i);
     return PINAX_OK;
+#endif
 }
 
+#if !defined(PINAX_NO_COMPILER)
 // A list that `truncate` cuts back may not have its rows kept anywhere they would outlive the
 // cut: in a field, a global, a named row or an index (RFC-0017 section 3.2). A row kept in a
 // local is checked when it is used (range).
@@ -11640,3 +11682,25 @@ pinax_err pinax_eval(pinax_state *st, pinax_str line) {
         return pnx_refused_in_callback(st);
     return load_source(st, "(eval)", line, PINAX_LOAD_CODE, true);
 }
+#else // PINAX_NO_COMPILER: the state runs what pinax_load_bytecode and pinax_image_open give it
+static pinax_err no_compiler(pinax_state *st) {
+    if (!st)
+        return PINAX_ERR_ARGUMENT;
+    st->error_text = "this build loads compiled code only";
+    return PINAX_ERR_STATE;
+}
+
+pinax_err pinax_load(pinax_state *st, const char *file, pinax_str source, uint32_t mode) {
+    (void)file, (void)source, (void)mode;
+    if (!PNX_CB_ALLOWS_OR_NULL(st, 0))
+        return pnx_refused_in_callback(st);
+    return no_compiler(st);
+}
+
+pinax_err pinax_eval(pinax_state *st, pinax_str line) {
+    (void)line;
+    if (!PNX_CB_ALLOWS_OR_NULL(st, 0))
+        return pnx_refused_in_callback(st);
+    return no_compiler(st);
+}
+#endif

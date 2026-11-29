@@ -8,6 +8,8 @@
 // strings (which a cell names by number). Writing makes a ZIP of stored (uncompressed) parts.
 #include "pinax_internal.h"
 
+#if !defined(PINAX_NO_SHEET) // the module sheet may be left out of a build (D0122)
+
 // ---- numbers ---------------------------------------------------------------------------------
 
 // The 18 digits after the point that a dec holds.
@@ -430,7 +432,7 @@ typedef struct {
     int16_t        lengths[320];
 } sio_inf;
 
-enum { sio_INF_OK = 0, sio_INF_BAD = 1, sio_INF_STOP = 2 };
+enum { sio_INF_OK = 0, sio_INF_BAD = 1, sio_INF_STOP = 2, sio_INF_BIG = 3 }; // BIG: more work than the run can pay
 
 static int sio_inf_bits(sio_inf *s, int need) {
     uint32_t val = s->bitbuf;
@@ -742,10 +744,14 @@ static int sio_zip_find(const sio_zip_t *z, const char *name, sio_zip_entry *out
 
 #define sio_ENTRY_LIMIT (256ull << 20)
 
-// Hands the contents of an entry to `feed`.
-static int sio_zip_read(sio_inf *s, const sio_zip_entry *e, sio_feed_fn feed, void *ctx, uint64_t *charge) {
+// Hands the contents of an entry to `feed`. The entry's declared size is charged before a byte is inflated, and an
+// entry that would take the work past `limit` is not inflated at all (sio_INF_BIG): a small file that declares a
+// large part (a zip bomb) costs nothing but its directory (RFC-0059 I7).
+static int sio_zip_read(sio_inf *s, const sio_zip_entry *e, sio_feed_fn feed, void *ctx, uint64_t *charge, uint64_t limit) {
     if (e->usize > sio_ENTRY_LIMIT)
         return sio_INF_BAD;
+    if (*charge > limit || e->usize > limit - *charge)
+        return sio_INF_BIG;
     uint64_t made = 0;
     *charge += e->usize;
     if (e->method == 0) {
@@ -1336,6 +1342,7 @@ typedef struct {
     sio_inf  *z;
     sio_xml   x;
     sio_xlsx *a;
+    uint64_t  limit; // the most work the run can still pay, in bytes (16 to an instruction)
 } sio_xrun;
 
 // One part of the file through the scanner. 0 ok, 1 missing, else a result + 2.
@@ -1350,14 +1357,14 @@ static int sio_xlsx_part(sio_xrun *r, const sio_zip_t *zip, const char *name, in
     r->x.capture = false;
     r->x.tlen = 0;
     r->x.fail = 0;
-    const int z = sio_zip_read(r->z, &e, sio_xml_feed, &r->x, charge);
+    const int z = sio_zip_read(r->z, &e, sio_xml_feed, &r->x, charge, r->limit);
     if (r->x.fail)
         return r->x.fail - 1 + 2;
-    return z == sio_INF_OK ? 0 : (int)PNX_SH_KIND + 2;
+    return z == sio_INF_OK ? 0 : z == sio_INF_BIG ? (int)PNX_SH_FULL + 2 : (int)PNX_SH_KIND + 2;
 }
 
 pnx_sheet_result pnx_sheet_load_xlsx(uint8_t *b, uint32_t cap, uint8_t *src, uint64_t n, uint64_t srccap, int mode, int64_t sheet,
-                                     int64_t *added, uint64_t *charge) {
+                                     uint64_t limit, int64_t *added, uint64_t *charge) {
     if (mode < 0 || mode > 2)
         return PNX_SH_RANGE;
     if (sheet < 0)
@@ -1395,6 +1402,7 @@ pnx_sheet_result pnx_sheet_load_xlsx(uint8_t *b, uint32_t cap, uint8_t *src, uin
     r.a->mode = mode;
     r.a->want = sheet;
     r.a->row = -1;
+    r.limit = limit;
 
     int p = sio_xlsx_part(&r, &zip, "xl/workbook.xml", sio_PH_WORKBOOK, charge);
     if (p == 0 && !r.a->have_rid)
@@ -1853,3 +1861,6 @@ pnx_sheet_result pnx_sheet_save_xlsx(uint8_t *b, uint32_t cap, uint8_t *dst, uin
     *len = (int64_t)o.len;
     return PNX_SH_OK;
 }
+#else
+typedef int pnx_sheet_sheetio_left_out; // an empty file is not ISO C
+#endif // !PINAX_NO_SHEET

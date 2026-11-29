@@ -345,6 +345,7 @@ pinax_err pnx_exec_out(pinax_state *st, uint32_t at, uint32_t ibase, uint32_t sb
     return pnx_exec_suspend(st, at, ibase, sbase, depth, count);
 }
 
+#if !defined(PINAX_NO_NATIVE) // exported code only (see the bodies below)
 pinax_err pnx_step_host(pinax_state *st) {
 #if defined(PINAX_BUDGET_EACH) // every instruction counted: the interpreter's own step does that
     return pnx_step(st);
@@ -383,6 +384,7 @@ pinax_err pnx_step_host(pinax_state *st) {
     return pnx_exec_fault(st, err, st->pc, ibase, sbase, st->ibank + ibase, st->depth_floor, st->left, 0);
 #endif
 }
+#endif // !PINAX_NO_NATIVE
 
 // ---- sorting (RFC-0030): the merge itself, called by SORT and SORTBY -----------------------
 
@@ -498,6 +500,10 @@ pinax_err pnx_exec_suspend(pinax_state *st, uint32_t at, uint32_t ibase, uint32_
 #define PNX_EXEC_PREFIX 0
 #include "pinax_exec.h"
 
+// The two bodies only exported code enters (pnx_leave_native, pnx_step_host, PNX_STEP_OUT): a build with
+// PINAX_NO_NATIVE has neither, and pinax_native_attach refuses (size diet, S1). Exported code linked against
+// it fails at link time on the missing names, never at run time.
+#if !defined(PINAX_NO_NATIVE)
 #define PNX_EXEC_NAME pnx_execute_prefix
 #define PNX_EXEC_STEP 0
 #define PNX_EXEC_PREFIX 1
@@ -507,3 +513,4 @@ pinax_err pnx_exec_suspend(pinax_state *st, uint32_t at, uint32_t ibase, uint32_
 #define PNX_EXEC_STEP 1
 #define PNX_EXEC_PREFIX 0
 #include "pinax_exec.h"
+#endif // !PINAX_NO_NATIVE

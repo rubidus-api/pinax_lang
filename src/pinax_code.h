@@ -444,10 +444,14 @@ enum { PNX_NU_FIT, PNX_NU_FITU, PNX_NU_LOW, PNX_NU_NOT, PNX_NU_POPC, PNX_NU_CLZ,
 // NaN and the infinities propagate: no float operation faults except TO_INT (D0111).
 // RCATD and STODEC with C = PNX_DEC_FLOAT print and read a float: the shortest text that reads
 // back as the value, with a point or an exponent always ("1.0", "1e20"), "nan", "inf", "-inf".
-enum { PNX_FL_ADD, PNX_FL_SUB, PNX_FL_MUL, PNX_FL_DIV, PNX_FL_EQ, PNX_FL_LT, PNX_FL_LE, PNX_FL_COUNT };
+// MIN and MAX (D0119): a NaN when either is a NaN, -0.0 below +0.0, through pnx_float_math2. The functions exp to
+// atan2 are the host module math (D0121), not operations.
+enum { PNX_FL_ADD, PNX_FL_SUB, PNX_FL_MUL, PNX_FL_DIV, PNX_FL_EQ, PNX_FL_LT, PNX_FL_LE, PNX_FL_MIN, PNX_FL_MAX, PNX_FL_COUNT };
 // ORDER_HI and ORDER_LO give an int that orders floats as D0113 (-0.0 below +0.0), a NaN above or below every other value.
+// SQRT to ROUND (RFC-0056 phase 3, D0121): through pnx_float_math1, each exact or correctly rounded; ROUND is halfway
+// away from zero (2.5 is 3, -0.5 is -1); FLOOR CEIL TRUNC ROUND give a float.
 enum { PNX_FU_NEG, PNX_FU_ABS, PNX_FU_FROM_INT, PNX_FU_TO_INT, PNX_FU_IS_NAN, PNX_FU_IS_FINITE, PNX_FU_ORDER_HI, PNX_FU_ORDER_LO,
-       PNX_FU_COUNT };
+       PNX_FU_SQRT, PNX_FU_FLOOR, PNX_FU_CEIL, PNX_FU_TRUNC, PNX_FU_ROUND, PNX_FU_COUNT };
 #define PNX_DEC_FLOAT 19u
 // RCATD with C = PNX_DEC_FIXED + n (n 0 to 18) prints a float with n decimals: fmt.fixed (D0113)
 #define PNX_DEC_FIXED 32u
@@ -497,7 +501,7 @@ enum {
 // records, integer constants, string constant records, code, string bytes, line records, local
 // records, the names of declared failure codes; in this order, native byte order.
 #define PNX_MAGIC "PNXB"
-#define PNX_CONTAINER_VERSION 6 // 6: a procedure value is the number of the word plus one, 0 being none (RFC-0055); 5 holds the number itself
+#define PNX_CONTAINER_VERSION 7 // 7: the names of the modules; 6: a procedure value is the number of the word plus one, 0 being none (RFC-0055); 5 holds the number itself
 #define PNX_WORD_TAKES_NAME 1 // pnx_wordrec.reserved: see redefine_old in pnx_head
 #define PNX_ORDER_MARK 0x0102
 #define PNX_ERR_DECLARED PINAX_ERR_PROGRAM // the first failure code a program declares (RFC-0037; pinax.h)
@@ -525,6 +529,10 @@ typedef struct pnx_head {
     // code and its callers under a name that begins with "(", which no source can write.
     uint32_t redefine_old, redefine_new;
     uint32_t base_errs; // the codes declared before: the first of this container is 0x400 + base_errs
+    // The names of the source modules, for a state that holds no declaration tables: n_modules string constants from
+    // number first_module on, in the order of the modules' numbers (an empty one: a module without a name). 0 in the
+    // containers the compiler gives the loader; pinax_bytecode_save writes them.
+    uint32_t n_modules, first_module;
 } pnx_head;
 
 // Debug information: from code word `pc` on, the code came from source line `line` (of the

@@ -20,8 +20,8 @@ extern "C" {
 #endif
 
 #define PINAX_VERSION_MAJOR 0
-#define PINAX_VERSION_MINOR 37
-#define PINAX_VERSION_PATCH 1
+#define PINAX_VERSION_MINOR 38
+#define PINAX_VERSION_PATCH 0
 #define PINAX_FORMAT 2 /* source, image and share-file format (RFC-0012); bumped by breaking changes */
 /* The binary interface (RFC-0058, D0116): a host compiled against this header runs with any later
  * library of the same PINAX_ABI. Raised only by a release that says so under "Breaking". */
@@ -354,7 +354,16 @@ PINAX_API pinax_err pinax_load(pinax_state *state, const char *name, pinax_str s
  * for a name not given is refused with a message that names it. At most 16 names of up to 47 bytes;
  * values 1 to 2^31 - 1. */
 PINAX_API pinax_err pinax_capacity(pinax_state *state, const char *name, uint32_t value);
+/* Loads a program pinax_bytecode_save() wrote (the same release of the library) into a state that holds no program.
+ * The bytes are checked, whoever made them: PINAX_ERR_FORMAT. Host words are found by name and signature, so register
+ * them first. The globals begin empty and nothing runs. Such a state takes no source after it. */
 PINAX_API pinax_err pinax_load_bytecode(pinax_state *state, pinax_str bytecode);
+/* Writes the program of the state as bytes for pinax_load_bytecode(): its code, declarations and module names, not what
+ * its globals hold now. *written is the length of it all, also with PINAX_ERR_NO_ROOM, when `out` is too small (a NULL
+ * ptr with len 0 asks for the length). PINAX_ERR_STATE: the state holds no program, a load has not finished, or a
+ * source has code outside definitions, which loading would not run (write it as a word the host runs), or a word was
+ * redefined with the same signature: load the sources into a fresh state and save that one. */
+PINAX_API pinax_err pinax_bytecode_save(pinax_state *state, pinax_mem out, size_t *written);
 /* One line at the top level, as in an interactive session (the text may be several lines).
  *  - All the texts given to pinax_eval() are one module, the session: a line sees what the
  *    lines before it defined and the modules they opened with `use`. Sources loaded with

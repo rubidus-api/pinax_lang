@@ -1,0 +1,8 @@
+rem run
+use io .
+use math .
+def demo do
+  args 1e0 math.exp " " 1e0 math.log " " 0e0 math.log " " 2e0 10e0 math.pow " " -8e0 0.5e0 math.pow . cat io.println
+  args 1e0 math.sin " " 0e0 math.cos " " 1e0 -1e0 math.atan2 . cat io.println
+end
+demo

@@ -15,6 +15,8 @@
 
 #include "pinax_ops.h"
 
+#if !defined(PINAX_NO_COMPILER)
+
 typedef struct out {
     char  *p;
     size_t len, cap;
@@ -329,3 +331,4 @@ size_t pnx_export_c(const pinax_state *st, const char *name, char *buffer, size_
         o.p[o.len] = 0;
     return o.len < o.cap ? o.len : 0;
 }
+#endif // !PINAX_NO_COMPILER

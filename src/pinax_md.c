@@ -6,6 +6,8 @@
 // there.
 #include "pinax_internal.h"
 
+#if !defined(PINAX_NO_MD) // the module md may be left out of a build (D0122)
+
 #define MDN_DEPTH 12
 
 static bool mdn_space(uint8_t b) { return b == ' ' || b == '\t' || b == '\n' || b == '\r'; }
@@ -1131,3 +1133,6 @@ uint32_t pnx_md_inline(const uint8_t *s, uint32_t n, uint8_t *out, uint64_t cap)
     mdn_inline(&w, s, n, 0);
     return w.full || w.len >= PNX_TXT_BAD ? PNX_TXT_FULL : (uint32_t)w.len;
 }
+#else
+typedef int pnx_md_md_left_out; // an empty file is not ISO C
+#endif // !PINAX_NO_MD

@@ -5,7 +5,7 @@ Reads the "Word / Signature / Meaning" tables of clauses 15 to 17 of docs/spec/m
 generated from the same source and public) and writes
 src/wasm/words.mjs: for each word its module ("" for the core), signature and meaning. The standard is
 the one source; the file is generated and `words.py --check` (run by gate t2) fails when it is stale.
-Only the modules the page runs are kept (CORE, the library modules of clause 16 and `io`).
+Only the modules the page runs are kept (CORE, the library modules of clause 16, `io` and `math`).
 
   docs/tools/words.py            write src/wasm/words.mjs
   docs/tools/words.py --check    exit 1 when the file is not what the standard gives
@@ -15,7 +15,7 @@ import glob, json, os, re, sys
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
 CLAUSES = os.path.join(ROOT, "docs", "spec", "md-en")
 OUT = os.path.join(ROOT, "src", "wasm", "words.mjs")
-PAGE_MODULES = {"", "str", "fmt", "hash", "encode", "bytes", "ptn", "rex", "json", "csv", "sheet", "toml", "md", "args", "f", "io"}
+PAGE_MODULES = {"", "str", "fmt", "hash", "encode", "bytes", "ptn", "rex", "json", "csv", "sheet", "toml", "md", "args", "f", "io", "math"}
 MODULE_HEAD = re.compile(r"^## \d+\.\d+ ([a-z_0-9]+) \u2014 (.+?)\s*$", re.M)
 
 
@@ -66,7 +66,7 @@ def spans(cell):
 
 
 def plain(text):
-    text = re.sub(r"<sup>([^<]*)</sup>", r"\1", text)
+    text = re.sub(r"<sup>([^<]*)</sup>", r"^\1", text)
     text = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", text)
     text = text.replace("\\", " ").replace("`", "").replace("*", "")
     return re.sub(r"\s+", " ", text).strip()
@@ -95,6 +95,8 @@ def words_of(path):
             sigs = spans(row[1]) if cols in (3, -2) else []
             meaning = plain(row[2] if cols == 3 else row[1] if cols == 2 else "")
             for k, w in enumerate(ws):
+                if module and w.startswith(module + "."):  # a host module's table writes math.exp
+                    w = w[len(module) + 1:]
                 if not re.fullmatch(r"[A-Za-z_][A-Za-z_0-9]*", w):
                     continue
                 sig = sigs[k] if len(sigs) == len(ws) else " | ".join(sigs)

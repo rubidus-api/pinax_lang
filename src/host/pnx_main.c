@@ -774,6 +774,33 @@ static void list_code(const pinax_state *state, uint32_t module, FILE *out) {
     }
 }
 
+// pnx compile: the program as the bytes pinax_load_bytecode takes. Nothing of it has run.
+static int write_bytecode(pinax_state *state, const char *file_name, const char *out_name) {
+    size_t length = 0;
+    pinax_err err = pinax_bytecode_save(state, (pinax_mem){NULL, 0}, &length);
+    char *bytes = err == PINAX_ERR_NO_ROOM ? grow(NULL, 0, length) : NULL;
+    if (bytes)
+        err = pinax_bytecode_save(state, (pinax_mem){bytes, length}, &length);
+    int status = 0;
+    if (err != PINAX_OK) {
+        const pinax_str why = pinax_error_text(state);
+        fprintf(stderr, "%s: %.*s\n", file_name, (int)why.len, (const char *)why.ptr);
+        status = 1;
+    } else {
+        FILE *f = fopen(out_name, "wb");
+        bool ok = f && fwrite(bytes, 1, length, f) == length;
+        if (f && fclose(f) != 0)
+            ok = false;
+        if (!ok) {
+            fprintf(stderr, "pnx: cannot write %s\n", out_name);
+            status = 2;
+        }
+    }
+    if (bytes)
+        give(bytes);
+    return status;
+}
+
 static int run(int argc, char **argv) {
     const bool testing = argc > 1 && strcmp(argv[1], "test") == 0;
     const bool checking = argc > 2 && strcmp(argv[1], "see") == 0 && strcmp(argv[2], "--checks") == 0;
@@ -783,12 +810,14 @@ static int run(int argc, char **argv) {
     const bool formatting = argc > 1 && strcmp(argv[1], "fmt") == 0;
     const bool talking = argc == 2 && strcmp(argv[1], "repl") == 0;
     const bool exporting = argc > 1 && strcmp(argv[1], "export-c") == 0;
-    const int  at = checking || effects || listing ? 3 : testing || seeing || formatting || exporting ? 2 : 1;
-    if (argc <= at) {
+    const bool compiling = argc > 1 && strcmp(argv[1], "compile") == 0;
+    const int  at = checking || effects || listing ? 3 : testing || seeing || formatting || exporting || compiling ? 2 : 1;
+    if (argc <= at || (compiling && argc != at + 2)) {
         fprintf(stderr, "usage: pnx [--stats] [--lib NAME=PATH]... [--capacity NAME=N]... file.pnx [arguments]\n       pnx test file.pnx\n"
                         "       pnx repl\n       pnx see file.pnx\n       pnx see --checks file.pnx\n"
                         "       pnx see --effects file.pnx\n       pnx see --code file.pnx\n"
-                        "       pnx fmt file.pnx\n       pnx export-c file.pnx [NAME]   (the code as C, RFC-0028)\n");
+                        "       pnx fmt file.pnx\n       pnx export-c file.pnx [NAME]   (the code as C, RFC-0028)\n"
+                        "       pnx compile file.pnx OUT   (the code as bytecode for pinax_load_bytecode)\n");
         return 2;
     }
     if (formatting) {
@@ -819,6 +848,8 @@ static int run(int argc, char **argv) {
         err = pinax_host_register_all(state);
     if (err == PINAX_OK) // a command line tool runs commands (RFC-0040 part B)
         err = pinax_host_register(state, "sh");
+    if (err == PINAX_OK) // exp, log, pow and the trigonometric functions (D0121): the fast archive
+        err = pinax_host_register_math(state);
 #if !defined(PNX_NO_SQLITE) // a command line tool opens databases (RFC-0043)
     if (err == PINAX_OK) {
         const char *mb = getenv("PNX_SQLITE_HEAP_MB"); // the hard limit; the soft one is a quarter of it
@@ -838,9 +869,9 @@ static int run(int argc, char **argv) {
     }
     pinax_host_set_args(argc - at, (const char *const *)(argv + at));
     pnx_streams_own(!talking); // the repl reads standard input itself: no read-ahead there
-    if (exporting || effects || listing)
+    if (exporting || compiling || effects || listing)
         state->export_only = true; // compile and check, run nothing
-    tool_to_stderr = exporting;
+    tool_to_stderr = exporting || compiling;
 #if defined(PNX_WITH_NATIVE) // a pnx with a program's exported code linked in (tests/tools/export_check.sh)
     extern const pinax_native PNX_WITH_NATIVE;
     pinax_native_attach(state, &PNX_WITH_NATIVE);
@@ -925,6 +956,8 @@ static int run(int argc, char **argv) {
         else
             status = 2;
         give(text);
+    } else if (compiling) {
+        status = write_bytecode(state, file_name, argv[at + 1]);
     }
 #if defined(PNX_WITH_NATIVE)
     if (getenv("PNX_NATIVE_SAY"))

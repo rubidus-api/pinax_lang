@@ -5,6 +5,7 @@
 // Memory: the state's block and the text a page passes are taken from the module's memory,
 // which grows on demand; a module serves one state at a time.
 
+#include "host/pinax_host.h" // pinax_host_register_math
 #include "pinax.h"
 #include "pinax_internal.h" // pnx_format_float
 #include "pinax_lex.h"
@@ -220,6 +221,8 @@ WASM_EXPORT("pnx_wasm_open") int32_t pnx_wasm_open(size_t bytes) {
     };
     if (err == PINAX_OK)
         err = pinax_register(state, "io", words, sizeof words / sizeof words[0]);
+    if (err == PINAX_OK) // exp, log, pow and the trigonometric functions: the small build (D0121)
+        err = pinax_host_register_math(state);
     if (err == PINAX_OK && trace_on)
         pinax_set_trace(state, trace_note, NULL);
     return err;
