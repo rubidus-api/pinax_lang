@@ -80,7 +80,7 @@ static const char *const proven_math_fast[] = {
     "math/src/cm/asinf.c", "math/src/cm/asinh.c", "math/src/cm/asinhf.c", "math/src/cm/atan.c", "math/src/cm/atan2.c",
     "math/src/cm/atan2f.c", "math/src/cm/atanf.c", "math/src/cm/atanh.c", "math/src/cm/atanhf.c",
     "math/src/cm/cbrt.c", "math/src/cm/cbrtf.c", "math/src/cm/cos.c", "math/src/cm/cosf.c", "math/src/cm/cosh.c",
-    "math/src/cm/coshf.c", "math/src/cm/cospi.c", "math/src/cm/cospif.c", "math/src/cm/erf.c", "math/src/cm/erfc.c",
+    "math/src/cm/coshf.c", "math/src/cm/compoundf.c", "math/src/cm/cospi.c", "math/src/cm/cospif.c", "math/src/cm/erf.c", "math/src/cm/erfc.c",
     "math/src/cm/erfcf.c", "math/src/cm/erff.c", "math/src/cm/exp.c", "math/src/cm/exp10.c", "math/src/cm/exp10f.c",
     "math/src/cm/exp2.c", "math/src/cm/exp2f.c", "math/src/cm/expf.c", "math/src/cm/expm1.c", "math/src/cm/expm1f.c",
     "math/src/cm/hypot.c", "math/src/cm/hypotf.c", "math/src/cm/lgamma.c", "math/src/cm/lgammaf.c",
