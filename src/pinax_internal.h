@@ -2,6 +2,8 @@
 #ifndef PINAX_INTERNAL_H
 #define PINAX_INTERNAL_H
 
+#include "pinax_config.h"
+
 #include "pinax.h"
 #include "pinax_code.h"
 

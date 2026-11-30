@@ -53,6 +53,9 @@ C23 컴파일러로 짓습니다.
 cc -std=c23 -o nob nob.c
 ./nob build          # 명령 pnx 와 build/native/release/: libpinax.a, libpinax_host.a,
                      # libpinax_sqlite.a. 공개 이름(pinax_)만 전역이다
+./nob core           # 더 작은 판: libpinax_core.a(컴파일러 있음, 선택 모듈 없음, 코드 484 KB)와
+                     # libpinax_run.a(저장한 바이트코드를 실행, 231 KB). 전체인 libpinax.a 는 1,005 KB.
+                     # 다른 조합은 PINAX_WITH=json ./nob core --edition=mid
 ./nob dist           # build/dist/pinax.h 와 pinax.c: 핵 전체를 두 파일로
 ./nob wasm           # build/wasm/pinax.wasm 과 pinax.mjs: 브라우저와 node 용(clang, wasm-ld),
                      # 그리고 build/dist/pinax-playground.html: 디스크에서 바로 여는 Pinax 터미널 페이지

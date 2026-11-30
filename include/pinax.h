@@ -20,8 +20,8 @@ extern "C" {
 #endif
 
 #define PINAX_VERSION_MAJOR 0
-#define PINAX_VERSION_MINOR 38
-#define PINAX_VERSION_PATCH 1
+#define PINAX_VERSION_MINOR 39
+#define PINAX_VERSION_PATCH 0
 #define PINAX_FORMAT 2 /* source, image and share-file format (RFC-0012); bumped by breaking changes */
 /* The binary interface (RFC-0058, D0116): a host compiled against this header runs with any later
  * library of the same PINAX_ABI. Raised only by a release that says so under "Breaking". */
@@ -130,6 +130,22 @@ PINAX_API uint32_t  pinax_abi(void);
 #define PINAX_ABI_OK() \
     (pinax_abi() == PINAX_ABI && \
      pinax_version() >= PINAX_VERSION_NUMBER(PINAX_VERSION_MAJOR, PINAX_VERSION_MINOR, PINAX_VERSION_PATCH))
+/* What this build of the library holds: any of these bits. A library is built without some parts by choice (an
+ * edition, PINAX_NO_JSON and the like); a program that needs a missing one is refused when it is loaded. Callable at
+ * any time, from a callback too. A library of another version may set bits this header does not name. */
+enum {
+    PINAX_FEATURE_REX        = 1,   /* the standard modules a build may leave out */
+    PINAX_FEATURE_JSON       = 2,
+    PINAX_FEATURE_CSV        = 4,
+    PINAX_FEATURE_SHEET      = 8,
+    PINAX_FEATURE_TOML       = 16,
+    PINAX_FEATURE_MD         = 32,
+    PINAX_FEATURE_COMPILER   = 64,  /* pinax_load and pinax_eval take source */
+    PINAX_FEATURE_NATIVE     = 128, /* exported code can be attached */
+    PINAX_FEATURE_FAST_FLOAT = 256, /* the fast text of a float, with its tables */
+    PINAX_FEATURE_FAST_CRC   = 512  /* crc32 with its tables */
+};
+PINAX_API uint32_t  pinax_features(void);
 /* Text of the last failure, valid until the next call on this state. */
 PINAX_API pinax_str pinax_error_text(const pinax_state *state);
 

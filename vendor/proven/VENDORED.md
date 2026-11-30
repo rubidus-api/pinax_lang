@@ -4,10 +4,12 @@ A copied snapshot of proven_c_lib (MIT, same author). Do not edit files here; if
 defect is found or a feature is missing, report it to proven_c_lib and resync from a fixed
 release.
 
-- Snapshot: tag `v0.123.1`, commit `a826d30` of the public repository, taken 2026-11-29 from the
+- Snapshot: tag `v0.124.0`, commit `1b6b4db` of the public repository, taken 2026-11-30 from the
   release tag (`include/`, `src/`, `platform/`, `math/`, `LICENSE`, `THIRD_PARTY_NOTICES.md`): proven_base and,
-  new, proven_math. It replaced `v0.121.0` (`89f76ba`, 2026-11-27), which replaced `v0.120.0` (`3df704c6`, the same day), which replaced `v0.119.0` (`eb852acf`, 2026-11-19), which replaced `v0.114.1` (`d9219d55`, 2026-11-13), which replaced `v0.114.0` (`5236974e`, 2026-11-13), which replaced `v0.113.0` (`bd93f44d`, 2026-11-11), which replaced `v0.112.3` (`8bd8d205`, 2026-11-09), which replaced `v0.108.0` (`1d9989c4`,
+  new, proven_math. It replaced `v0.123.1` (`a826d30`, 2026-11-29), which replaced `v0.121.0` (`89f76ba`, 2026-11-27), which replaced `v0.120.0` (`3df704c6`, the same day), which replaced `v0.119.0` (`eb852acf`, 2026-11-19), which replaced `v0.114.1` (`d9219d55`, 2026-11-13), which replaced `v0.114.0` (`5236974e`, 2026-11-13), which replaced `v0.113.0` (`bd93f44d`, 2026-11-11), which replaced `v0.112.3` (`8bd8d205`, 2026-11-09), which replaced `v0.108.0` (`1d9989c4`,
   2026-11-02) and `v0.33.0` (`b0de5ec`, 2026-10-12). `nob.c` lists the files Pinax compiles.
+- v0.124.0: `PROVEN_FLOAT_DECIMAL_SMALL` (our request): without it the same code as before. Four files change
+  (`float_config.h`, `version.h`, `float_decimal.c`, `float_decimal_tables.h`).
 - v0.122.0 to v0.123.1: proven_math gains the rest of C23's functions (`float_math.c` names every file of
   `math/src/cm/`, so `nob.c` lists them all, compiles them with a section a function and drops what `math` does not
   use), and `proven_float_atan2` on the integer path rounds a subnormal near tie rightly (our report). proven_base adds

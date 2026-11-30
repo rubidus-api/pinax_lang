@@ -56,6 +56,9 @@ Build with any C23 compiler:
 cc -std=c23 -o nob nob.c
 ./nob build          # the command pnx and build/native/release/: libpinax.a, libpinax_host.a and
                      # libpinax_sqlite.a, in which only the public names (pinax_) are global
+./nob core           # smaller editions: libpinax_core.a (compiler, no optional modules, 484 KB of code) and
+                     # libpinax_run.a (runs saved bytecode, 231 KB); libpinax.a is the whole, 1,005 KB.
+                     # Any other set of parts: PINAX_WITH=json ./nob core --edition=mid
 ./nob dist           # build/dist/pinax.h and pinax.c: the whole core as two files
 ./nob wasm           # build/wasm/pinax.wasm and pinax.mjs, for browsers and node (clang, wasm-ld),
                      # and build/dist/pinax-playground.html: Pinax in a terminal page, opened from disk

@@ -501,6 +501,41 @@ uint32_t pinax_abi(void) {
     return PINAX_ABI;
 }
 
+uint32_t pinax_features(void) {
+    uint32_t f = 0;
+#if !defined(PINAX_NO_REX)
+    f |= PINAX_FEATURE_REX;
+#endif
+#if !defined(PINAX_NO_JSON)
+    f |= PINAX_FEATURE_JSON;
+#endif
+#if !defined(PINAX_NO_CSV)
+    f |= PINAX_FEATURE_CSV;
+#endif
+#if !defined(PINAX_NO_SHEET)
+    f |= PINAX_FEATURE_SHEET;
+#endif
+#if !defined(PINAX_NO_TOML)
+    f |= PINAX_FEATURE_TOML;
+#endif
+#if !defined(PINAX_NO_MD)
+    f |= PINAX_FEATURE_MD;
+#endif
+#if !defined(PINAX_NO_COMPILER)
+    f |= PINAX_FEATURE_COMPILER;
+#endif
+#if !defined(PINAX_NO_NATIVE)
+    f |= PINAX_FEATURE_NATIVE;
+#endif
+#if !defined(PINAX_SMALL_FLOAT)
+    f |= PINAX_FEATURE_FAST_FLOAT;
+#endif
+#if !defined(PINAX_SMALL_CRC)
+    f |= PINAX_FEATURE_FAST_CRC;
+#endif
+    return f;
+}
+
 pinax_str pinax_error_text(const pinax_state *state) {
     if (!PNX_CB_ALLOWS_OR_NULL(state, PNX_CB_READERS)) {
         (void)pnx_refused_in_callback(state);
