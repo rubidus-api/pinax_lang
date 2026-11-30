@@ -360,6 +360,31 @@ static int public_names(const char *header, const char *macro, FILE *out, const 
     return 0;
 }
 
+// MinGW's ld -r --gc-sections writes an object no host can link (binutils 2.44: references to sections it dropped, the
+// archives of math in 0.38.0). So on win64 that link only says which sections nothing reaches; they, and the unwind
+// data of each function among them, are taken out of copies of the objects, and those are linked with a plain -r.
+// Arguments: cc ar objcopy work-directory roots-option-file out.o archive...
+static const char localize_pe[] =
+    "set -e\n"
+    "cc=$1 ar=$2 objcopy=$3 w=$4 at=$5 out=$6; shift 6\n"
+    "rm -rf \"$w\"; mkdir -p \"$w\"\n"
+    "LC_ALL=C $cc -r -nostdlib -Wl,--gc-sections,--print-gc-sections -Wl,@$at \"$@\" -o \"$w/probe.o\" 2> \"$w/log\" || { cat \"$w/log\" >&2; exit 1; }\n"
+    "new=\n"
+    "# a shared constant (.refptr) the link dropped is dropped in every object: only one copy of it is told of\n"
+    "awk '/removing unused section/ { split($0, q, \"\\047\"); sub(/\\[.*/, \"\", q[2]); if (q[2] ~ /refptr/) print \"--remove-section=\" q[2] }' \"$w/log\" | sort -u > \"$w/refptr\"\n"
+    "for a in \"$@\"; do\n"
+    "  b=$(basename \"$a\" .a); mkdir \"$w/$b\"; abs=$(cd \"$(dirname \"$a\")\" && pwd)/$(basename \"$a\"); (cd \"$w/$b\" && $ar x \"$abs\")\n"
+    "  awk -v L=\"/$b.a(\" '/removing unused section/ { split($0, q, \"\\047\"); sub(/\\[.*/, \"\", q[2]); if (index(q[4], L)) { o = q[4]; sub(/.*\\(/, \"\", o); sub(/\\)$/, \"\", o); print o, q[2] } }' \"$w/log\" | sort -u > \"$w/$b.list\"\n"
+    "  for o in $(ls \"$w/$b\"); do\n"
+    "    cat \"$w/refptr\" > \"$w/opts\"\n"
+    "    awk -v o=\"$o\" '$1 == o { print \"--remove-section=\" $2; if ($2 ~ /^\\.text/) { r = substr($2, 6); print \"--remove-section=.pdata\" r; print \"--remove-section=.xdata\" r } }' \"$w/$b.list\" >> \"$w/opts\"\n"
+    "    test ! -s \"$w/opts\" || $objcopy \"@$w/opts\" \"$w/$b/$o\"\n"
+    "  done\n"
+    "  (cd \"$w\" && rm -f \"$b.a\" && $ar rcs \"$b.a\" \"$b\"/*); new=\"$new $w/$b.a\"\n"
+    "done\n"
+    "$cc -r -nostdlib -Wl,@$at $new -o \"$out\"\n"
+    "rm -rf \"$w\"\n";
+
 // in: archives; roots: a file of the names to pull and keep; out: the archive written. rename_core: the pnx_
 // names left global become pinax__.
 // gc: sections no root reaches are left out (math: seven functions of proven_math's many).
@@ -377,10 +402,23 @@ static int localize(const target_t *t, const char *in, const char *roots, bool r
     snprintf(keep, sizeof keep, "%s.keep", work);
     snprintf(ren, sizeof ren, "%s.rename", work);
     // the linker options file: -u for each root, so that only what they need is pulled from the archives
-    snprintf(cmd, sizeof cmd, "sed 's/^/-u /' %s > %s", roots, at);
+    // (and .need, for link_check: the same names as the archive gives them, each of which must be defined)
+    snprintf(cmd, sizeof cmd, "sed 's/^/-u /' %s > %s && sed '%ss/^/--require-defined=/' %s > %s.need", roots, at,
+             rename_core ? "s/^pnx_/pinax__/;" : "", roots, work);
     if (run(cmd))
         return 1;
-    snprintf(cmd, sizeof cmd, "%s -r -nostdlib%s -Wl,@%s %s -o %s", t->cc, gc ? " -Wl,--gc-sections" : "", at, in, whole);
+    if (gc && strcmp(t->exe, ".exe") == 0) {
+        char script[600];
+        snprintf(script, sizeof script, "%s.pe.sh", work);
+        FILE *f = fopen(script, "w");
+        if (!f)
+            return 1;
+        fputs(localize_pe, f);
+        fclose(f);
+        snprintf(cmd, sizeof cmd, "sh %s %s %s %s %s.pe %s %s %s", script, t->cc, t->ar, objcopy, work, at, whole, in);
+    } else {
+        snprintf(cmd, sizeof cmd, "%s -r -nostdlib%s -Wl,@%s %s -o %s", t->cc, gc ? " -Wl,--gc-sections" : "", at, in, whole);
+    }
     if (run(cmd))
         return 1;
     snprintf(cmd, sizeof cmd, "%s -g --defined-only %s | awk 'NF==3 && $3 ~ /^pnx_/ {print $3\" pinax__\"substr($3,5)}' > %s",
@@ -395,6 +433,22 @@ static int localize(const target_t *t, const char *in, const char *roots, bool r
     snprintf(cmd, sizeof cmd, "%s --keep-global-symbols=%s --redefine-syms=%s %s %s && rm -f %s && %s rcs %s %s",
              objcopy, keep, ren, whole, local, out, t->ar, out, local);
     return run(cmd);
+}
+
+// Links an empty program that needs every name of the archives' roots, as a host would (T132): an archive that cannot be
+// linked fails here, on a cross target too.
+static int link_check(const target_t *t, const char *work, const char *name, const char *options, const char *archives) {
+    char cmd[4000];
+    if (t->sanitize) // a sanitized archive is not given to a host
+        return 0;
+    snprintf(cmd, sizeof cmd,
+             "echo 'int main(void) { return 0; }' > %s/%s.c && %s -o %s/%s%s %s/%s.c %s %s %s", work, name, t->cc, work, name,
+             t->exe, work, name, options, archives, strcmp(t->exe, ".exe") == 0 ? "-static -lbcrypt" : "-lm -ldl -pthread");
+    if (run(cmd)) {
+        fprintf(stderr, "nob: a host cannot link %s\n", archives);
+        return 1;
+    }
+    return 0;
 }
 
 static int build_release_libs(const target_t *t, const char *dir) {
@@ -471,6 +525,15 @@ static int build_release_libs(const target_t *t, const char *dir) {
     snprintf(out, sizeof out, "%s/libpinax_math_small.a", rel);
     if (localize(t, small_in, roots, false, true, out))
         return 1;
+    for (int k = 0; k < 2; ++k) { // everything, with each of the two math archives
+        char opts[1200], libs[1600];
+        snprintf(opts, sizeof opts, "-Wl,@%s/libpinax.a.need -Wl,@%s/libpinax_host.a.need -Wl,@%s/libpinax_math.a.need%s%s%s", wrk, wrk, wrk,
+                 sqlite_wanted() ? " -Wl,@" : "", sqlite_wanted() ? wrk : "", sqlite_wanted() ? "/libpinax_sqlite.a.need" : "");
+        snprintf(libs, sizeof libs, "%s%s %s/libpinax_math%s.a %s/libpinax_host.a %s/libpinax.a", sqlite_wanted() ? rel : "",
+                 sqlite_wanted() ? "/libpinax_sqlite.a" : "", rel, k ? "_small" : "", rel, rel);
+        if (link_check(t, wrk, k ? "link_small" : "link_all", opts, libs))
+            return 1;
+    }
     printf("nob: built %s (libpinax.a, libpinax_host.a%s, libpinax_math.a, libpinax_math_small.a: only the public names "
            "global)\n", rel, sqlite_wanted() ? ", libpinax_sqlite.a" : "");
     return 0;
@@ -1074,6 +1137,12 @@ static int build_preset(const target_t *t, const char *name, const char *without
         return 1;
     snprintf(out, sizeof out, "%s/libpinax_%s.a", rel, name);
     if (localize(t, lib, roots, true, false, out))
+        return 1;
+    char opts[700], linkdir[500];
+    snprintf(linkdir, sizeof linkdir, "%s/release-work", dir);
+    snprintf(opts, sizeof opts, "-Wl,@%s/libpinax_%s.a.need", linkdir, name);
+    snprintf(roots, sizeof roots, "link_%s", name);
+    if (link_check(t, linkdir, roots, opts, out))
         return 1;
     printf("nob: built %s (%s; -Os, the interpreter -O2)\n", out, says);
     return 0;
