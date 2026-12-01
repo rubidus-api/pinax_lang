@@ -5,7 +5,7 @@ Reads the "Word / Signature / Meaning" tables of clauses 15 to 17 of docs/spec/m
 generated from the same source and public) and writes
 src/wasm/words.mjs: for each word its module ("" for the core), signature and meaning. The standard is
 the one source; the file is generated and `words.py --check` (run by gate t2) fails when it is stale.
-Only the modules the page runs are kept (CORE, the library modules of clause 16, `io` and `math`).
+Only the modules the page runs are kept (CORE, the library modules of clause 16, `io`, `math`, `date`, `utf8`, `rng` and `txt`).
 
   docs/tools/words.py            write src/wasm/words.mjs
   docs/tools/words.py --check    exit 1 when the file is not what the standard gives
@@ -15,7 +15,7 @@ import glob, json, os, re, sys
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
 CLAUSES = os.path.join(ROOT, "docs", "spec", "md-en")
 OUT = os.path.join(ROOT, "src", "wasm", "words.mjs")
-PAGE_MODULES = {"", "str", "fmt", "hash", "encode", "bytes", "ptn", "rex", "json", "csv", "sheet", "toml", "md", "args", "f", "io", "math"}
+PAGE_MODULES = {"", "str", "fmt", "hash", "encode", "bytes", "ptn", "rex", "json", "csv", "sheet", "toml", "md", "args", "f", "io", "math", "date", "utf8", "rng", "txt"}
 MODULE_HEAD = re.compile(r"^## \d+\.\d+ ([a-z_0-9]+) \u2014 (.+?)\s*$", re.M)
 
 

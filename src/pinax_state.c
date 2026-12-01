@@ -400,15 +400,25 @@ static bool host_widths(pnx_host *h) {
 
 // ---- opening ---------------------------------------------------------------------------
 
+// The configuration may be the shorter one of a host built before hash_key, or before host_slots, was added.
+static bool config_known(const pinax_config *config) {
+    return config && (config->struct_size == sizeof *config || config->struct_size == PINAX_CONFIG_SIZE_NO_HOST_SLOTS ||
+                      config->struct_size == PINAX_CONFIG_SIZE_NO_KEY);
+}
+
 pinax_err pinax_open(pinax_mem block, const pinax_config *config, pinax_state **out) {
     if (!out)
         return PINAX_ERR_ARGUMENT;
     *out = NULL;
-    // the configuration may be the shorter one of a host built before hash_key was added
-    const size_t without_key = PINAX_CONFIG_SIZE_NO_KEY;
-    if (!block.ptr || !config || (config->struct_size != sizeof *config && config->struct_size != without_key) ||
-        config->reserved_0 != 0)
+    if (!block.ptr || !config_known(config) || config->reserved_0 != 0)
         return PINAX_ERR_ARGUMENT;
+    uint32_t host_slots = PNX_DEFAULT_HOSTS;
+    if (config->struct_size == sizeof *config) {
+        if (config->reserved_1 != 0 || config->host_slots > 65535)
+            return PINAX_ERR_ARGUMENT;
+        if (config->host_slots)
+            host_slots = config->host_slots;
+    }
     uint8_t *base = block.ptr;
     size_t skip = (size_t)(-(uintptr_t)base & 15u);
     if (block.len < skip + sizeof(pinax_state))
@@ -428,12 +438,13 @@ pinax_err pinax_open(pinax_mem block, const pinax_config *config, pinax_state **
     // no key given: a fixed one, so that an index behaves the same from run to run
     static const uint8_t fixed_key[16] = {'p', 'i', 'n', 'a', 'x', ' ', 'i', 'n', 'd', 'e', 'x', ' ', 'k', 'e', 'y', '0'};
     bool given = false;
-    for (unsigned k = 0; config->struct_size == sizeof *config && k < 16; ++k)
+    for (unsigned k = 0; config->struct_size >= PINAX_CONFIG_SIZE_NO_HOST_SLOTS && k < 16; ++k)
         given = given || config->hash_key[k] != 0;
     __builtin_memcpy(st->hash_key, given ? config->hash_key : fixed_key, 16);
     st->error_text = "";
 
-    st->hosts = take(st, sizeof(pnx_host) * PNX_MAX_HOSTS, 16);
+    st->host_slots = host_slots;
+    st->hosts = take(st, sizeof(pnx_host) * host_slots, 16);
     st->ibank = st->hosts ? take(st, sizeof(int64_t) * st->int_slots, 16) : NULL;
     st->sbank = st->ibank ? take(st, sizeof(pnx_scell) * st->str_slots, 16) : NULL;
     st->ctrl = st->sbank ? take(st, sizeof(pnx_frame) * st->depth_max, 16) : NULL;
@@ -576,8 +587,14 @@ pinax_err pinax_register(pinax_state *st, const char *module, const pinax_word_d
     }
     if (st->head)
         return fail(st, PINAX_ERR_STATE, "host words must be registered before code is loaded");
-    if (count > PNX_MAX_HOSTS - st->n_hosts)
-        return fail(st, PINAX_ERR_NO_ROOM, "too many host words");
+    // a standard module is part of the language: `use str .` never finds a host word of it (RFC-0060 5.3)
+    static const char *const standard[] = {"str", "fmt", "hash", "encode", "bytes", "ptn", "rex", "json",
+                                           "csv", "sheet", "toml", "md", "args", "f"};
+    for (size_t k = 0; k < sizeof standard / sizeof standard[0]; ++k)
+        if (text_equal(module, standard[k]))
+            return fail(st, PINAX_ERR_ARGUMENT, "host word: the module has the name of a standard module");
+    if (count > st->host_slots - st->n_hosts)
+        return fail(st, PINAX_ERR_NO_ROOM, "too many host words: give the state more host_slots");
     for (size_t k = 0; k < count; ++k) {
         pnx_host *h = &st->hosts[st->n_hosts];
         if (!defs[k].name || !defs[k].signature || !defs[k].fn || !copy_text(h->module, sizeof h->module, module) ||
@@ -590,6 +607,35 @@ pinax_err pinax_register(pinax_state *st, const char *module, const pinax_word_d
         h->flags = defs[k].flags;
         ++st->n_hosts;
     }
+    return PINAX_OK;
+}
+
+pinax_err pinax_store(pinax_state *st, const char *name, size_t bytes, void **out) {
+    if (!PNX_CB_ALLOWS_OR_NULL(st, PNX_CB_BIT(PNX_CB_HOST)))
+        return pnx_refused_in_callback(st);
+    if (!st || !name || !bytes || !out)
+        return PINAX_ERR_ARGUMENT;
+    *out = NULL;
+    for (uint32_t k = 0; k < st->n_stores; ++k) {
+        if (text_equal(st->stores[k].name, name)) {
+            if (st->stores[k].bytes != bytes)
+                return fail(st, PINAX_ERR_ARGUMENT, "store: this name was taken with another size");
+            *out = st->stores[k].ptr;
+            return PINAX_OK;
+        }
+    }
+    if (st->head || st->from_image)
+        return fail(st, PINAX_ERR_STATE, "store: memory of the state is taken before code is loaded");
+    if (st->n_stores == PNX_MAX_STORES)
+        return fail(st, PINAX_ERR_NO_ROOM, "store: no name is left");
+    if (!name[0] || !copy_text(st->stores[st->n_stores].name, sizeof st->stores[0].name, name))
+        return fail(st, PINAX_ERR_ARGUMENT, "store: a name has 1 to 15 characters");
+    uint8_t *ptr = take(st, bytes, 16);
+    if (!ptr)
+        return fail(st, PINAX_ERR_NO_ROOM, "store: the block has no room");
+    st->stores[st->n_stores].ptr = ptr;
+    st->stores[st->n_stores++].bytes = bytes;
+    *out = ptr;
     return PINAX_OK;
 }
 
@@ -2550,7 +2596,9 @@ void pnx_compact(pinax_state *st) {
             pieces[n++] = (piece){part_get(st, part), (size_t)st->part_cap[part] * part_item[part], 0};
     }
     const pnx_globalrec *recs = st->globalrecs;
-    const uint8_t *const floor = (const uint8_t *)st->handles + sizeof(pnx_handle_slot) * st->handle_slots;
+    // the fixed front: the last of it is the handles, or the host's stores, taken after them and before any code
+    const uint8_t *const floor = st->n_stores ? st->stores[st->n_stores - 1].ptr + st->stores[st->n_stores - 1].bytes
+                                              : (const uint8_t *)st->handles + sizeof(pnx_handle_slot) * st->handle_slots;
     for (uint32_t k = 0; k < h->n_globals; ++k) {
         const pnx_global *g = &st->globals[k];
         if (!g->shared && g->own >= floor && g->own < st->block + mark)
@@ -4348,8 +4396,8 @@ pinax_err pnx_extern_link(pinax_state *st, const char *module, const char *name,
             return PINAX_OK;
         }
     }
-    if (st->n_hosts == PNX_MAX_HOSTS)
-        return fail(st, PINAX_ERR_NO_ROOM, "too many host words and extern functions");
+    if (st->n_hosts == st->host_slots)
+        return fail(st, PINAX_ERR_NO_ROOM, "too many host words and extern functions: give the state more host_slots");
     if (!st->resolve && !st->typed_resolve)
         return fail(st, PINAX_ERR_NOT_FOUND, "extern: the host gave no resolver, so no C function can be named");
     if (st->typed_resolve) {
@@ -4518,7 +4566,7 @@ static uint64_t image_layout(void) {
                               offsetof(pinax_state, counts),
                               offsetof(pinax_state, globals), offsetof(pinax_state, main), offsetof(pnx_task, ctx),
                               offsetof(pnx_global, own), offsetof(pnx_global, shared), offsetof(pnx_host, fn), PNX_OP_COUNT, PNX_CONTAINER_VERSION,
-                              PINAX_FORMAT, pnx_static_len, PNX_SEG_COUNT, PNX_MAX_HOSTS, PNX_MAX_HANDLE_TYPES, built};
+                              PINAX_FORMAT, pnx_static_len, PNX_SEG_COUNT, PNX_MAX_STORES, PNX_MAX_HANDLE_TYPES, built};
     uint64_t hash = 0xcbf29ce484222325u;
     for (size_t k = 0; k < sizeof parts / sizeof parts[0]; ++k)
         hash = (hash ^ parts[k]) * 0x100000001b3u;
@@ -4677,9 +4725,7 @@ pinax_err pinax_image_open(pinax_mem block, pinax_str image, const pinax_config 
     if (!out)
         return PINAX_ERR_ARGUMENT;
     *out = NULL;
-    const size_t without_key = PINAX_CONFIG_SIZE_NO_KEY;
-    if (!block.ptr || !image.ptr || !config ||
-        (config->struct_size != sizeof *config && config->struct_size != without_key))
+    if (!block.ptr || !image.ptr || !config_known(config))
         return PINAX_ERR_ARGUMENT;
     pnx_image_head head;
     if (image.len < sizeof head)
@@ -4716,6 +4762,8 @@ pinax_err pinax_image_open(pinax_mem block, pinax_str image, const pinax_config 
     MOVE(st->word_counts), MOVE(st->imports), MOVE(st->globals), MOVE(st->lines), MOVE(st->localrecs);
     MOVE(st->errs);
     MOVE(st->proven);
+    for (uint32_t k = 0; k < st->n_stores && k < PNX_MAX_STORES; ++k)
+        MOVE(st->stores[k].ptr);
     MOVE(st->task), MOVE(st->main.ibank), MOVE(st->main.sbank), MOVE(st->main.ctrl), MOVE(st->main_wait.host);
     if (st->symbols.kept && !pnx_symbols_relocate(st, image_moved, &m))
         m.bad = true;

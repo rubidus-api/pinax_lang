@@ -1,0 +1,19 @@
+rem run
+use io .
+use str .
+use fs .
+def main or fail do
+  "made/inner" fs.mkdir_all or_fail
+  "hello" "made/a.txt" fs.write_all or_fail
+  "made/a.txt" "made/b.txt" fs.rename or_fail
+  "made" fs.open_dir or_fail to d
+  defer d fs.close end
+  d fs.rows do to i
+    d fs.entry_kind fs.k_file eq if args d fs.name " " "made/b.txt" fs.size or_fail . cat io.println end
+  end each or_fail
+  "made/b.txt" fs.remove or_fail
+  "made/inner" fs.rmdir or_fail
+  "made" fs.rmdir or_fail
+  args "made" fs.kind fs.k_none eq . cat io.println
+end
+main or_else to e e err_text io.println end

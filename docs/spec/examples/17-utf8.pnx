@@ -1,0 +1,16 @@
+rem run
+use io .
+use str .
+use utf8 .
+def main or fail do
+  "aé가" to s
+  loop
+    s utf8.decode or_else to e break . end to rest to cp
+    cp str.to_str io.println
+    rest to s
+  end
+  args 0xac00 utf8.encode or_fail " " "aé가" utf8.count or_fail " " "aé가" 2 utf8.offset or_fail . cat io.println
+  0xd800 utf8.encode or_else to e args "a surrogate: " e err_text . cat end io.println
+  args "bad at " "a\xff" utf8.bad_at or_fail . cat io.println
+end
+main or_else to e e err_text io.println end

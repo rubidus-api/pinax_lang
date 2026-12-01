@@ -15,7 +15,6 @@
 #include "proven/sysio.h"
 #include "proven/time.h"
 
-#include <stdatomic.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -23,8 +22,11 @@
 #if defined(_WIN32) || defined(_WIN64)
 #include <direct.h>
 #include <io.h>
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h> // GetProcessTimes
 #else
 #include <sys/wait.h>
+#include <time.h>
 #include <unistd.h>
 #endif
 
@@ -221,6 +223,94 @@ static pinax_err io_read_line_into(pinax_call *call, void *user, const pinax_arg
     return line_into(call, stdin_reader(&in, &one), args->i[0]);
 }
 
+// (gives s str or fail): the rest of standard input, the empty text at its end. It is gathered on the heap, since its
+// length is not known before, and then copied into the region; more than 1 GiB is err.full.
+static pinax_err io_read_all(pinax_call *call, void *user, const pinax_args *args) {
+    (void)user;
+    unsigned char one;
+    reader        in_place, *in = stdin_reader(&in_place, &one);
+    unsigned char *have = NULL;
+    size_t         n = 0, cap = 0;
+    pinax_err      err = PINAX_OK;
+    pnx_streams_flush();
+    for (;;) {
+        if (n == cap) {
+            const size_t more = cap ? cap * 2 : 65536;
+            void        *grown = more > ((size_t)1 << 30) ? NULL : realloc(have, more);
+            if (!grown) {
+                err = PINAX_ERR_FULL;
+                break;
+            }
+            have = grown;
+            cap = more;
+        }
+        if (in->at < in->end) { // what a line read took ahead comes first
+            const size_t k = in->end - in->at < cap - n ? in->end - in->at : cap - n;
+            memcpy(have + n, in->ahead + in->at, k);
+            in->at += k;
+            n += k;
+            continue;
+        }
+        const proven_result_size_t got = proven_fs_read(in->file, (proven_mem_mut_t){have + n, cap - n});
+        if (got.err == PROVEN_ERR_EOF || (got.err == PROVEN_OK && got.value == 0))
+            break;
+        if (got.err != PROVEN_OK) {
+            err = from(got.err);
+            break;
+        }
+        n += got.value;
+    }
+    pinax_mem room = {NULL, 0};
+    if (err == PINAX_OK && n && !(room = pinax_call_alloc(call, n)).ptr)
+        err = PINAX_ERR_FULL;
+    if (err == PINAX_OK) {
+        if (n)
+            memcpy(room.ptr, have, n);
+        args->rs[0] = (pinax_str){n ? (const unsigned char *)room.ptr : (const unsigned char *)"", n};
+    }
+    free(have);
+    return err;
+}
+// (buf buffer gives n int or fail): what one read gives, appended; 0 at the end of the input.
+static pinax_err read_into(pinax_call *call, reader *in, int64_t buffer, int64_t *n_out) {
+    const pinax_mem room = pinax_call_buffer(call, buffer, 0);
+    if (!room.len)
+        return PINAX_ERR_FULL;
+    if (in->at < in->end) {
+        const size_t n = in->end - in->at < room.len ? in->end - in->at : room.len;
+        memcpy(room.ptr, in->ahead + in->at, n);
+        in->at += n;
+        (void)pinax_call_buffer(call, buffer, n);
+        *n_out = (int64_t)n;
+        return PINAX_OK;
+    }
+    if (in->show)
+        pnx_streams_flush();
+    const proven_result_size_t got = proven_fs_read(in->file, (proven_mem_mut_t){room.ptr, room.len});
+    if (got.err != PROVEN_OK && got.err != PROVEN_ERR_EOF)
+        return from(got.err);
+    const size_t n = got.err == PROVEN_ERR_EOF ? 0 : got.value;
+    (void)pinax_call_buffer(call, buffer, n);
+    *n_out = (int64_t)n;
+    return PINAX_OK;
+}
+static pinax_err io_read(pinax_call *call, void *user, const pinax_args *args) {
+    (void)user;
+    unsigned char one;
+    reader        in;
+    return read_into(call, stdin_reader(&in, &one), args->i[0], &args->ri[0]);
+}
+static pinax_err io_flush(pinax_call *call, void *user, const pinax_args *args) {
+    (void)call, (void)user, (void)args;
+    pnx_streams_flush();
+    return PINAX_OK;
+}
+static pinax_err io_eprintln(pinax_call *call, void *user, const pinax_args *args) {
+    (void)call, (void)user;
+    pnx_streams_flush();
+    return write_to(proven_sysio_stderr(), args->s[0], true);
+}
+
 // ---- file ---------------------------------------------------------------------------------
 
 // The handle type number of "file" in this state travels in the `user` pointer of the words.
@@ -234,6 +324,7 @@ static uint32_t file_type(void *user) {
 typedef struct {
     reader        in;
     FILE         *pipe;
+    char         *remove; // a temporary file's path, when the system cannot remove it while it is open (Windows)
     unsigned char bytes[4096];
 } host_file;
 
@@ -247,22 +338,28 @@ static void file_close_object(void *object, void *user) {
     else
         (void)proven_fs_close(file->in.file);
     proven_allocator_t heap = proven_heap_allocator();
+    if (file->remove) {
+        (void)proven_fs_remove(heap, (proven_u8str_view_t){(const proven_byte_t *)file->remove, strlen(file->remove)});
+        free(file->remove);
+    }
     heap.free_fn(heap.ctx, file);
 }
 
-static pinax_err file_open(pinax_call *call, void *user, const pinax_args *args, proven_fs_mode_t mode) {
+static pinax_err file_made(pinax_call *call, void *user, const pinax_args *args, proven_result_file_t opened, char *remove) {
     proven_allocator_t heap = proven_heap_allocator();
-    const proven_result_file_t opened = proven_fs_open(heap, view_of(args->s[0]), mode);
-    if (opened.err != PROVEN_OK)
-        return from(opened.err);
     const proven_result_mem_mut_t room = heap.alloc_fn(heap.ctx, sizeof(host_file), _Alignof(host_file));
     if (room.err != PROVEN_OK) {
         (void)proven_fs_close(opened.value);
+        if (remove) {
+            (void)proven_fs_remove(heap, (proven_u8str_view_t){(const proven_byte_t *)remove, strlen(remove)});
+            free(remove);
+        }
         return PINAX_ERR_FULL;
     }
     host_file *file = (host_file *)(void *)room.value.ptr;
     file->in = (reader){opened.value, file->bytes, 0, 0, sizeof file->bytes, false};
     file->pipe = NULL;
+    file->remove = remove;
     pinax_handle handle;
     const pinax_err err = pinax_handle_new(pinax_call_state(call), file_type(user), file, &handle);
     if (err != PINAX_OK) {
@@ -272,16 +369,124 @@ static pinax_err file_open(pinax_call *call, void *user, const pinax_args *args,
     args->ri[0] = (int64_t)handle;
     return PINAX_OK;
 }
+static pinax_err file_open(pinax_call *call, void *user, const pinax_args *args, proven_fs_mode_t mode) {
+    const proven_result_file_t opened = proven_fs_open(proven_heap_allocator(), view_of(args->s[0]), mode);
+    return opened.err != PROVEN_OK ? from(opened.err) : file_made(call, user, args, opened, NULL);
+}
 static pinax_err file_open_read(pinax_call *call, void *user, const pinax_args *args) {
     return file_open(call, user, args, PROVEN_FS_READ);
 }
 static pinax_err file_open_write(pinax_call *call, void *user, const pinax_args *args) {
     return file_open(call, user, args, (proven_fs_mode_t)(PROVEN_FS_WRITE | PROVEN_FS_CREATE | PROVEN_FS_TRUNC));
 }
+// Before a write, a seek or a size change: the bytes a read took ahead are given back, so that the system's place in the
+// file is the script's. A pipe has no place; nothing is read ahead of what is only written.
+static pinax_err file_unread(host_file *file) {
+    reader *in = &file->in;
+    if (in->at < in->end) {
+        const proven_result_u64_t to = proven_fs_seek(in->file, -(proven_i64)(in->end - in->at), PROVEN_FS_SEEK_CUR);
+        if (to.err != PROVEN_OK)
+            return to.err == PROVEN_ERR_UNSUPPORTED ? PINAX_ERR_STATE : from(to.err);
+        in->at = in->end = 0;
+    }
+    return PINAX_OK;
+}
+static pinax_err file_open_append(pinax_call *call, void *user, const pinax_args *args) {
+    return file_open(call, user, args, (proven_fs_mode_t)(PROVEN_FS_WRITE | PROVEN_FS_CREATE | PROVEN_FS_APPEND));
+}
+static pinax_err file_open_edit(pinax_call *call, void *user, const pinax_args *args) {
+    return file_open(call, user, args, (proven_fs_mode_t)(PROVEN_FS_READ | PROVEN_FS_WRITE));
+}
+// A new file of its own, read and written, gone when it is closed: in the usual place for such files, its owner's alone
+// (proven_fs_temp_create). Where the system allows, its name goes at once, so nothing stays when the process dies.
+static pinax_err file_open_temp(pinax_call *call, void *user, const pinax_args *args) {
+    proven_allocator_t    heap = proven_heap_allocator();
+    proven_result_u8str_t dir = proven_fs_temp_dir(heap);
+    if (dir.err != PROVEN_OK)
+        return from(dir.err);
+    static const proven_u8str_view_t prefix = {(const proven_byte_t *)"pinax-", 6};
+    proven_result_fs_temp_t          made = proven_fs_temp_create(heap, proven_u8str_as_view(&dir.value), prefix);
+    proven_u8str_destroy(heap, &dir.value);
+    if (made.err != PROVEN_OK)
+        return from(made.err);
+    const proven_u8str_view_t path = proven_u8str_as_view(&made.value.path);
+    char                     *later = NULL;
+#if defined(_WIN32) || defined(_WIN64)
+    later = malloc(path.size + 1); // removed when it is closed
+    if (!later) {
+        (void)proven_fs_temp_discard(heap, &made.value);
+        return PINAX_ERR_FULL;
+    }
+    memcpy(later, path.ptr, path.size);
+    later[path.size] = 0;
+#else
+    (void)proven_fs_remove(heap, path); // open still, and nobody else can find it
+#endif
+    proven_u8str_destroy(heap, &made.value.path);
+    return file_made(call, user, args, (proven_result_file_t){.err = PROVEN_OK, .value = made.value.file}, later);
+}
+static pinax_err file_seek(pinax_call *call, void *user, const pinax_args *args) {
+    host_file *file = pinax_handle_get(pinax_call_state(call), file_type(user), (pinax_handle)args->i[1]);
+    if (!file)
+        return PINAX_ERR_STALE;
+    if (args->i[0] < 0)
+        return PINAX_ERR_RANGE;
+    if (file->pipe)
+        return PINAX_ERR_STATE;
+    const proven_result_u64_t to = proven_fs_seek(file->in.file, args->i[0], PROVEN_FS_SEEK_SET);
+    if (to.err != PROVEN_OK)
+        return to.err == PROVEN_ERR_UNSUPPORTED ? PINAX_ERR_STATE : from(to.err);
+    file->in.at = file->in.end = 0;
+    return PINAX_OK;
+}
+static pinax_err file_pos(pinax_call *call, void *user, const pinax_args *args) {
+    host_file *file = pinax_handle_get(pinax_call_state(call), file_type(user), (pinax_handle)args->i[0]);
+    if (!file)
+        return PINAX_ERR_STALE;
+    if (file->pipe)
+        return PINAX_ERR_STATE;
+    const proven_result_u64_t at = proven_fs_tell(file->in.file);
+    if (at.err != PROVEN_OK)
+        return at.err == PROVEN_ERR_UNSUPPORTED ? PINAX_ERR_STATE : from(at.err);
+    args->ri[0] = (int64_t)(at.val - (file->in.end - file->in.at));
+    return PINAX_OK;
+}
+static pinax_err file_size(pinax_call *call, void *user, const pinax_args *args) {
+    host_file *file = pinax_handle_get(pinax_call_state(call), file_type(user), (pinax_handle)args->i[0]);
+    if (!file)
+        return PINAX_ERR_STALE;
+    if (file->pipe)
+        return PINAX_ERR_STATE;
+    const proven_result_size_t size = proven_fs_size(file->in.file);
+    if (size.err != PROVEN_OK)
+        return from(size.err);
+    args->ri[0] = (int64_t)size.value;
+    return PINAX_OK;
+}
+static pinax_err file_truncate(pinax_call *call, void *user, const pinax_args *args) {
+    host_file *file = pinax_handle_get(pinax_call_state(call), file_type(user), (pinax_handle)args->i[1]);
+    if (!file)
+        return PINAX_ERR_STALE;
+    if (args->i[0] < 0)
+        return PINAX_ERR_RANGE;
+    if (file->pipe)
+        return PINAX_ERR_STATE;
+    const pinax_err err = file_unread(file);
+    return err != PINAX_OK ? err : from(proven_fs_truncate(file->in.file, (proven_u64)args->i[0]));
+}
+static pinax_err file_sync(pinax_call *call, void *user, const pinax_args *args) {
+    host_file *file = pinax_handle_get(pinax_call_state(call), file_type(user), (pinax_handle)args->i[0]);
+    if (!file)
+        return PINAX_ERR_STALE;
+    return file->pipe ? PINAX_ERR_STATE : from(proven_fs_sync(file->in.file));
+}
 static pinax_err file_write(pinax_call *call, void *user, const pinax_args *args) {
     host_file *file = pinax_handle_get(pinax_call_state(call), file_type(user), (pinax_handle)args->i[0]);
     if (!file)
         return PINAX_ERR_STALE;
+    const pinax_err err = file_unread(file);
+    if (err != PINAX_OK)
+        return err;
     return from(proven_fs_write_all(file->in.file, (proven_mem_view_t){args->s[0].ptr, args->s[0].len}));
 }
 static pinax_err file_read_line(pinax_call *call, void *user, const pinax_args *args) {
@@ -302,25 +507,7 @@ static pinax_err file_read(pinax_call *call, void *user, const pinax_args *args)
     host_file *file = pinax_handle_get(pinax_call_state(call), file_type(user), (pinax_handle)args->i[0]);
     if (!file)
         return PINAX_ERR_STALE;
-    const pinax_mem room = pinax_call_buffer(call, args->i[1], 0);
-    if (!room.len)
-        return PINAX_ERR_FULL;
-    reader *in = &file->in;
-    if (in->at < in->end) { // what a line read took ahead comes first
-        const size_t n = in->end - in->at < room.len ? in->end - in->at : room.len;
-        memcpy(room.ptr, in->ahead + in->at, n);
-        in->at += n;
-        (void)pinax_call_buffer(call, args->i[1], n);
-        args->ri[0] = (int64_t)n;
-        return PINAX_OK;
-    }
-    const proven_result_size_t got = proven_fs_read(in->file, (proven_mem_mut_t){room.ptr, room.len});
-    if (got.err != PROVEN_OK && got.err != PROVEN_ERR_EOF)
-        return from(got.err);
-    const size_t n = got.err == PROVEN_ERR_EOF ? 0 : got.value;
-    (void)pinax_call_buffer(call, args->i[1], n);
-    args->ri[0] = (int64_t)n;
-    return PINAX_OK;
+    return read_into(call, &file->in, args->i[1], &args->ri[0]);
 }
 static pinax_err file_close(pinax_call *call, void *user, const pinax_args *args) {
     pinax_state *state = pinax_call_state(call);
@@ -417,46 +604,83 @@ static pinax_err clock_sleep(pinax_call *call, void *user, const pinax_args *arg
     return PINAX_OK;
 }
 
+// The processor time the process has used, in nanoseconds (the system's grain: microseconds, on Windows 100 ns steps).
+static pinax_err clock_cpu_ns(pinax_call *call, void *user, const pinax_args *args) {
+    (void)call, (void)user;
+#if defined(_WIN32) || defined(_WIN64)
+    FILETIME made, gone, kernel, used;
+    if (!GetProcessTimes(GetCurrentProcess(), &made, &gone, &kernel, &used))
+        return PINAX_ERR_FAILED;
+    args->ri[0] = (int64_t)(((((uint64_t)kernel.dwHighDateTime << 32) | kernel.dwLowDateTime) +
+                             (((uint64_t)used.dwHighDateTime << 32) | used.dwLowDateTime)) * 100);
+#else
+    struct timespec ts;
+    if (clock_gettime(CLOCK_PROCESS_CPUTIME_ID, &ts) != 0)
+        return PINAX_ERR_FAILED;
+    args->ri[0] = (int64_t)ts.tv_sec * 1000000000 + ts.tv_nsec;
+#endif
+    return PINAX_OK;
+}
+
 // ---- random -------------------------------------------------------------------------------
 
-// One generator for the process. States on the threads of a loop (pinax_loop.h) call these words
-// at once, so the generator is used under a lock: held for a few instructions, a spin will do.
-static proven_xoshiro256ss_t generator;
-static bool                  generator_seeded;
-static atomic_flag           generator_lock = ATOMIC_FLAG_INIT;
+// The generator is of the state: 40 bytes of its block (pinax_store), which an image and a clone carry. Until the
+// script gives a seed every draw is the system's: so states, and clones of a state, never share a sequence unasked.
+typedef struct {
+    proven_xoshiro256ss_t generator;
+    uint64_t              seeded;
+} random_store;
 
-static proven_rng_t rng_take(void) {
-    while (atomic_flag_test_and_set_explicit(&generator_lock, memory_order_acquire)) {
-    }
-    if (!generator_seeded) {
-        proven_xoshiro256ss_seed(&generator, proven_random_u64());
-        generator_seeded = true;
-    }
-    return proven_xoshiro256ss_rng(&generator);
+static proven_u64 unseeded_next(void *ctx) {
+    (void)ctx;
+    proven_u64 n;
+    return proven_random_fast_bytes(&n, sizeof n) ? n : proven_random_u64();
 }
-static void rng_give(void) {
-    atomic_flag_clear_explicit(&generator_lock, memory_order_release);
+static void unseeded_fill(void *ctx, void *buf, proven_size_t len) {
+    for (unsigned char *at = buf; len; --len)
+        *at++ = (unsigned char)unseeded_next(ctx);
+}
+static const proven_rng_vtable_t unseeded = {unseeded_next, unseeded_fill};
+
+static pinax_err random_of(pinax_call *call, random_store **out, proven_rng_t *rng) {
+    void           *at;
+    const pinax_err err = pinax_store(pinax_call_state(call), "random", sizeof(random_store), &at);
+    if (err != PINAX_OK)
+        return err;
+    *out = at;
+    *rng = (*out)->seeded ? proven_xoshiro256ss_rng(&(*out)->generator) : (proven_rng_t){&unseeded, at}; // a source without a context is none
+    return PINAX_OK;
 }
 static pinax_err random_next(pinax_call *call, void *user, const pinax_args *args) {
-    (void)call, (void)user;
-    args->ri[0] = (int64_t)proven_rng_u64(rng_take());
-    rng_give();
-    return PINAX_OK;
+    (void)user;
+    random_store   *store;
+    proven_rng_t    rng;
+    const pinax_err err = random_of(call, &store, &rng);
+    if (err == PINAX_OK)
+        args->ri[0] = (int64_t)proven_rng_u64(rng);
+    return err;
 }
 static pinax_err random_below(pinax_call *call, void *user, const pinax_args *args) {
-    (void)call, (void)user;
+    (void)user;
+    random_store *store;
+    proven_rng_t  rng;
     if (args->i[0] <= 0)
         return PINAX_ERR_RANGE;
-    args->ri[0] = (int64_t)proven_rng_below(rng_take(), (proven_u64)args->i[0]);
-    rng_give();
-    return PINAX_OK;
+    const pinax_err err = random_of(call, &store, &rng);
+    if (err == PINAX_OK)
+        args->ri[0] = (int64_t)proven_rng_below(rng, (proven_u64)args->i[0]);
+    return err;
 }
 static pinax_err random_seed(pinax_call *call, void *user, const pinax_args *args) {
-    (void)call, (void)user;
-    (void)rng_take();
-    proven_xoshiro256ss_seed(&generator, (proven_u64)args->i[0]);
-    rng_give();
-    return PINAX_OK;
+    (void)user;
+    random_store   *store;
+    proven_rng_t    rng;
+    const pinax_err err = random_of(call, &store, &rng);
+    if (err == PINAX_OK) {
+        proven_xoshiro256ss_seed(&store->generator, (proven_u64)args->i[0]);
+        store->seeded = 1;
+    }
+    return err;
 }
 
 // ---- env ----------------------------------------------------------------------------------
@@ -484,6 +708,22 @@ static pinax_err env_arg(pinax_call *call, void *user, const pinax_args *args) {
         ++n;
     args->rs[0].ptr = (const unsigned char *)text; // KEEP_STR: the arguments outlive the state
     args->rs[0].len = n;
+    return PINAX_OK;
+}
+static pinax_err env_os_name(pinax_call *call, void *user, const pinax_args *args) {
+    (void)call, (void)user;
+#if defined(_WIN32) || defined(_WIN64)
+    static const char name[] = "windows";
+#elif defined(__APPLE__)
+    static const char name[] = "macos";
+#elif defined(__linux__)
+    static const char name[] = "linux";
+#elif defined(__FreeBSD__)
+    static const char name[] = "freebsd";
+#else
+    static const char name[] = "unix";
+#endif
+    args->rs[0] = (pinax_str){(const unsigned char *)name, sizeof name - 1}; // KEEP_STR
     return PINAX_OK;
 }
 static pinax_err env_getenv(pinax_call *call, void *user, const pinax_args *args) {
@@ -675,6 +915,7 @@ static pinax_err sh_open(pinax_call *call, void *user, const pinax_args *args, b
 #endif
     file->in = (reader){through, file->bytes, 0, 0, sizeof file->bytes, false};
     file->pipe = pipe;
+    file->remove = NULL;
     pinax_handle handle;
     const pinax_err err = pinax_handle_new(pinax_call_state(call), file_type(user), file, &handle);
     if (err != PINAX_OK) {
@@ -828,6 +1069,10 @@ pinax_err pinax_host_register(pinax_state *state, const char *module) {
             {"eprint", "(s str)", io_eprint, NULL, PINAX_WORD_WRITES},
             {"read_line", "(gives line str or fail)", io_read_line, NULL, PINAX_WORD_READS},
             {"read_line_into", "(buf buffer or fail)", io_read_line_into, NULL, PINAX_WORD_READS},
+            {"read_all", "(gives s str or fail)", io_read_all, NULL, PINAX_WORD_READS},
+            {"read", "(buf buffer gives n int or fail)", io_read, NULL, PINAX_WORD_READS},
+            {"flush", "()", io_flush, NULL, PINAX_WORD_WRITES},
+            {"eprintln", "(s str)", io_eprintln, NULL, PINAX_WORD_WRITES},
         };
         return pinax_register(state, "io", words, sizeof words / sizeof words[0]);
     }
@@ -847,6 +1092,14 @@ pinax_err pinax_host_register(pinax_state *state, const char *module) {
             {"read_line_into", "(f file, buf buffer or fail)", file_read_line_into, tag, PINAX_WORD_READS},
             {"read_all_into", "(path str, buf buffer or fail)", file_read_all_into, tag, PINAX_WORD_READS},
             {"close", "(f owned file)", file_close, tag, 0},
+            {"open_append", "(path str gives owned file or fail)", file_open_append, tag, PINAX_WORD_WRITES},
+            {"open_edit", "(path str gives owned file or fail)", file_open_edit, tag, PINAX_WORD_READS | PINAX_WORD_WRITES},
+            {"open_temp", "(gives owned file or fail)", file_open_temp, tag, PINAX_WORD_READS | PINAX_WORD_WRITES},
+            {"seek", "(at int, f file or fail)", file_seek, tag, PINAX_WORD_READS | PINAX_WORD_WRITES},
+            {"pos", "(f file gives n int or fail)", file_pos, tag, PINAX_WORD_READS},
+            {"size", "(f file gives n int or fail)", file_size, tag, PINAX_WORD_READS},
+            {"truncate", "(n int, f file or fail)", file_truncate, tag, PINAX_WORD_WRITES},
+            {"sync", "(f file or fail)", file_sync, tag, PINAX_WORD_WRITES},
         };
         return pinax_register(state, "file", words, sizeof words / sizeof words[0]);
     }
@@ -855,10 +1108,15 @@ pinax_err pinax_host_register(pinax_state *state, const char *module) {
             {"now_ms", "(gives int)", clock_now_ms, NULL, PINAX_WORD_READS},
             {"monotonic_ns", "(gives int)", clock_monotonic_ns, NULL, PINAX_WORD_READS},
             {"sleep", "(ms int)", clock_sleep, NULL, PINAX_WORD_READS},
+            {"cpu_ns", "(gives n int)", clock_cpu_ns, NULL, PINAX_WORD_READS},
         };
         return pinax_register(state, "clock", words, sizeof words / sizeof words[0]);
     }
     if (same(module, "random")) {
+        void           *at;
+        const pinax_err err = pinax_store(state, "random", sizeof(random_store), &at);
+        if (err != PINAX_OK)
+            return err;
         const pinax_word_def words[] = {
             {"random", "(gives int)", random_next, NULL, 0},
             {"random_below", "(n int gives int)", random_below, NULL, 0},
@@ -892,6 +1150,7 @@ pinax_err pinax_host_register(pinax_state *state, const char *module) {
             {"arg_count", "(gives int)", env_arg_count, NULL, PINAX_WORD_READS},
             {"arg", "(i int gives s str or fail)", env_arg, NULL, PINAX_WORD_KEEP_STR | PINAX_WORD_READS},
             {"getenv", "(name str gives s str or fail)", env_getenv, NULL, PINAX_WORD_READS},
+            {"os_name", "(gives s str)", env_os_name, NULL, PINAX_WORD_KEEP_STR | PINAX_WORD_READS},
         };
         return pinax_register(state, "env", words, sizeof words / sizeof words[0]);
     }

@@ -20,8 +20,8 @@ extern "C" {
 #endif
 
 #define PINAX_VERSION_MAJOR 0
-#define PINAX_VERSION_MINOR 39
-#define PINAX_VERSION_PATCH 1
+#define PINAX_VERSION_MINOR 40
+#define PINAX_VERSION_PATCH 0
 #define PINAX_FORMAT 2 /* source, image and share-file format (RFC-0012); bumped by breaking changes */
 /* The binary interface (RFC-0058, D0116): a host compiled against this header runs with any later
  * library of the same PINAX_ABI. Raised only by a release that says so under "Breaking". */
@@ -114,8 +114,12 @@ typedef struct pinax_config {
      * chooses the keys can make every lookup slow. All zero means a fixed built-in key: fine
      * for trusted data, no protection otherwise. The key is kept in the state and its images. */
     unsigned char hash_key[16];
+    uint32_t host_slots;    /* host procedures and extern functions the state can hold (184 bytes each on a
+                             * 64-bit machine); 0: 96, the most: 65535. An image keeps the slots it was saved with. */
+    uint32_t reserved_1;    /* must be 0 */
 } pinax_config;
 #define PINAX_CONFIG_SIZE_NO_KEY offsetof(pinax_config, hash_key)
+#define PINAX_CONFIG_SIZE_NO_HOST_SLOTS offsetof(pinax_config, host_slots)
 
 PINAX_API pinax_err pinax_open(pinax_mem block, const pinax_config *config, pinax_state **out);
 PINAX_API void      pinax_close(pinax_state *state); /* closes the handles still open */
@@ -197,6 +201,12 @@ PINAX_API pinax_err pinax_register(pinax_state *state, const char *module,
  * call these, pinax_find with PINAX_FIND_NESTED, pinax_global_find, pinax_run, the handle functions and the
  * functions that read the state; any other call into the state is refused (spec 19, Callbacks). */
 PINAX_API pinax_state *pinax_call_state(pinax_call *call);
+/* `bytes` of the state's block that belong to the host under `name` (15 characters at most), zero the first time
+ * and aligned to 16; asked again by the same name and size, the same memory, as it was left. A host word's data that
+ * is of the state goes here: an image and a clone carry it, at another address, so it holds no pointer. Taken
+ * before code is loaded (PINAX_ERR_STATE after; PINAX_ERR_NO_ROOM past 8 names or the block); found at any time,
+ * from a host word too. Another size under a taken name is PINAX_ERR_ARGUMENT. */
+PINAX_API pinax_err pinax_store(pinax_state *state, const char *name, size_t bytes, void **out);
 PINAX_API pinax_mem    pinax_call_alloc(pinax_call *call, size_t bytes); /* caller's region; len 0 = full */
 PINAX_API pinax_token  pinax_call_pending(pinax_call *call);             /* then return PINAX_PENDING */
 /* A parameter written `buffer` in a host word's signature takes a buffer the script declared;

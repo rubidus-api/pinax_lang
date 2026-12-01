@@ -1,0 +1,15 @@
+rem run
+use io .
+use file .
+def main or fail do
+  file.open_temp or_fail to f
+  defer f file.close end
+  "one two three" f file.write or_fail
+  4 f file.seek or_fail
+  "TWO" f file.write or_fail
+  args f file.pos or_fail " of " f file.size or_fail . cat io.println
+  7 f file.truncate or_fail
+  0 f file.seek or_fail
+  f file.read_line or_fail io.println
+end
+main or_else to e e err_text io.println end

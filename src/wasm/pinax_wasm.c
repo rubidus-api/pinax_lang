@@ -147,6 +147,11 @@ static pinax_err io_eprint(pinax_call *call, void *user, const pinax_args *args)
     return PINAX_OK;
 }
 
+static pinax_err io_flush(pinax_call *call, void *user, const pinax_args *args) { // nothing is held back here
+    (void)call, (void)user, (void)args;
+    return PINAX_OK;
+}
+
 static pinax_err io_no_input(pinax_call *call, void *user, const pinax_args *args) {
     (void)call;
     (void)user;
@@ -210,7 +215,7 @@ WASM_EXPORT("pnx_wasm_open") int32_t pnx_wasm_open(size_t bytes) {
         return PINAX_ERR_NO_ROOM;
     // the capacities pnx gives, so that a script reaches the same limits in both
     const pinax_config config = {.struct_size = sizeof config, .diag = diag, .region_bytes = 4u << 20,
-                                 .int_slots = 65536, .str_slots = 16384};
+                                 .int_slots = 65536, .str_slots = 16384, .host_slots = 256};
     pinax_err err = pinax_open((pinax_mem){block, block_bytes}, &config, &state);
     static const pinax_word_def words[] = {
         {"print", "(s str)", io_print, NULL, 0},
@@ -218,11 +223,20 @@ WASM_EXPORT("pnx_wasm_open") int32_t pnx_wasm_open(size_t bytes) {
         {"eprint", "(s str)", io_eprint, NULL, 0},
         {"read_line", "(gives line str or fail)", io_no_input, NULL, 0},
         {"read_line_into", "(buf buffer or fail)", io_no_input, NULL, 0},
+        {"read_all", "(gives s str or fail)", io_no_input, NULL, 0},
+        {"read", "(buf buffer gives n int or fail)", io_no_input, NULL, 0},
+        {"flush", "()", io_flush, NULL, 0},
+        {"eprintln", "(s str)", io_eprint, NULL, 0},
     };
     if (err == PINAX_OK)
         err = pinax_register(state, "io", words, sizeof words / sizeof words[0]);
     if (err == PINAX_OK) // exp, log, pow and the trigonometric functions: the small build (D0121)
         err = pinax_host_register_math(state);
+    static pinax_err (*const more[])(pinax_state *) = {pinax_host_register_math_more, pinax_host_register_date, // RFC-0060
+                                                       pinax_host_register_utf8, pinax_host_register_rng,
+                                                       pinax_host_register_txt};
+    for (size_t k = 0; err == PINAX_OK && k < sizeof more / sizeof more[0]; ++k)
+        err = more[k](state);
     if (err == PINAX_OK && trace_on)
         pinax_set_trace(state, trace_note, NULL);
     return err;

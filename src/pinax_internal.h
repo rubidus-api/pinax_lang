@@ -9,7 +9,8 @@
 
 #include <stdbool.h>
 
-#define PNX_MAX_HOSTS 96
+#define PNX_DEFAULT_HOSTS 96 // pinax_config.host_slots 0
+#define PNX_MAX_STORES 8     // pinax_store
 // Register slots a task gets for every level of its call depth.
 #define PNX_TASK_INTS 16
 #define PNX_TASK_STRS 4
@@ -553,7 +554,12 @@ struct pinax_state {
     pnx_frame *ctrl;
     uint8_t   *region;
     pnx_host  *hosts;
-    uint32_t   int_slots, str_slots, depth_max, region_len, region_used, n_hosts;
+    uint32_t   int_slots, str_slots, depth_max, region_len, region_used, n_hosts, host_slots, n_stores;
+    struct {
+        char     name[16];
+        uint8_t *ptr;
+        size_t   bytes;
+    } stores[PNX_MAX_STORES]; // pinax_store
     uint32_t   region_floor; // of the context running now (pnx_context)
 
     // loaded code; all inside the block. `head` is NULL until a program is loaded, then `&counts`:

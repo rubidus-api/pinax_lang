@@ -1,0 +1,12 @@
+rem run
+use io .
+use date .
+def main or fail do
+  2026 12 1 9 30 0 date.from or_fail to t
+  args t " " t 540 date.rfc3339 or_fail . cat io.println
+  t date.civil to d to m to y
+  args y "/" m "/" d ", weekday " t date.weekday ", day " t date.year_day . cat io.println
+  2024 1 31 0 0 0 date.from or_fail 1 date.add_months or_fail 0 date.rfc3339 or_fail io.println
+  2026 2 30 0 0 0 date.from or_else to e args "30 February: " e err_text . cat io.println 0 end drop
+end
+main or_else to e e err_text io.println end

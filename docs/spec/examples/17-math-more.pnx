@@ -1,0 +1,9 @@
+rem run
+use io .
+use math .
+def main do
+  args 1e0 math.asin " " 8e0 math.log2 " " 1000e0 math.log10 " " 7.5e0 2e0 math.fmod " " math.pi . cat io.println
+  -2.5e0 math.modf to part to whole
+  args whole " " part " " 2e0 math.acos . cat io.println
+end
+main

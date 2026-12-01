@@ -841,7 +841,7 @@ static int run(int argc, char **argv) {
     }
     // a script's own regions: generous, since a command line tool is not short of memory
     pinax_config config = {.struct_size = sizeof config, .diag = diag, .region_bytes = 4u << 20, .int_slots = 65536,
-                           .str_slots = 16384};
+                           .str_slots = 16384, .host_slots = 256};
     pinax_state *state = NULL;
     pinax_err err = pinax_open((pinax_mem){block, block_bytes}, &config, &state);
     if (err == PINAX_OK)
@@ -850,6 +850,11 @@ static int run(int argc, char **argv) {
         err = pinax_host_register(state, "sh");
     if (err == PINAX_OK) // exp, log, pow and the trigonometric functions (D0121): the fast archive
         err = pinax_host_register_math(state);
+    static pinax_err (*const more[])(pinax_state *) = {pinax_host_register_math_more, pinax_host_register_date, // RFC-0060
+                                                       pinax_host_register_utf8, pinax_host_register_rng,
+                                                       pinax_host_register_txt, pinax_host_register_fs};
+    for (size_t k = 0; err == PINAX_OK && k < sizeof more / sizeof more[0]; ++k)
+        err = more[k](state);
 #if !defined(PNX_NO_SQLITE) // a command line tool opens databases (RFC-0043)
     if (err == PINAX_OK) {
         const char *mb = getenv("PNX_SQLITE_HEAP_MB"); // the hard limit; the soft one is a quarter of it

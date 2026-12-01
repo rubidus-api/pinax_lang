@@ -1,0 +1,5 @@
+rem run
+use io .
+use txt .
+args 65 txt.from_byte " " "abc" txt.reverse " " 8 txt.oct . cat io.println
+args 12345.678e0 3 txt.sci " " 1e-7 2 txt.sci " " 2.5e0 2 txt.fixed . cat io.println

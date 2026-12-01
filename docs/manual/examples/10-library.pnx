@@ -1,0 +1,15 @@
+rem run
+use io .
+use date .
+use rng .
+use utf8 .
+def main or fail do
+  2026 12 25 0 0 0 date.from or_fail to day
+  args day 0 date.rfc3339 or_fail ", weekday " day date.weekday . cat io.println
+  1 to state                                   rem the program holds the generator
+  state 1 6 rng.between to state to a
+  state 1 6 rng.between to state to b
+  args "two dice: " a " " b . cat io.println
+  args "letters: " "한글" utf8.count or_fail . cat io.println
+end
+main or_else to e args "failed: " e err_text . cat io.println end

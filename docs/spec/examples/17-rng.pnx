@@ -1,0 +1,13 @@
+rem run
+use io .
+use rng .
+def main do
+  7 to state
+  3 do
+    state 1 6 rng.between to state to die
+    args "die " die . cat io.println
+  end times
+  state rng.unit to state to x
+  args x . cat io.println
+end
+main
