@@ -26,6 +26,7 @@
 #define _GNU_SOURCE // dladdr
 #endif
 
+#include "pnx_calls.h"
 #include "pinax.h"
 #include "pinax_host.h"
 #include "pinax_internal.h" // pnx_checks_report
@@ -404,6 +405,19 @@ static pinax_err finish(pinax_state *state, pinax_err err) {
     return err;
 }
 
+// Whether the host registered a module of this name, or it is one of the language: `use` finds that one, not a file.
+static bool module_taken(const pinax_state *state, proven_u8str_view_t name) {
+    static const char *const standard[] = {"str", "fmt", "hash", "encode", "bytes", "ptn", "rex", "json",
+                                           "csv", "sheet", "toml", "md", "args", "f", "arr"};
+    for (size_t k = 0; k < sizeof standard / sizeof standard[0]; ++k)
+        if (proven_u8str_view_eq(view_of_c(standard[k]), name))
+            return true;
+    for (uint32_t k = 0; k < state->n_hosts; ++k)
+        if (proven_u8str_view_eq(view_of_c(state->hosts[k].module), name))
+            return true;
+    return false;
+}
+
 // Loads the file under `name`, after the modules it uses: for every line `use NAME`, the file
 // NAME.pnx beside this one, when there is such a file and it is not loaded yet. (A module the
 // host registered has no such file; a `use` line inside a text literal names one by mistake
@@ -471,7 +485,7 @@ static pinax_err load_file(pinax_state *state, char *path, char *owned, const ch
         if (in_list && end - at == 9 && memcmp(text + at, "get_order", 9) == 0)
             continue; // the order as it is, not a module
         const proven_u8str_view_t used = proven_u8str_view_slice(source, at, end - at);
-        bool loaded = false;
+        bool loaded = module_taken(state, used); // the host's, or the language's: no file is looked for
         for (int k = 0; k < n_sources; ++k)
             loaded = loaded || proven_u8str_view_eq(view_of_c(sources[k].name), used);
         if (loaded)
@@ -490,15 +504,7 @@ static pinax_err load_file(pinax_state *state, char *path, char *owned, const ch
         pinax_err err = PINAX_OK;
         if (there.err == PROVEN_OK) {
             (void)proven_fs_close(there.value);
-            const int mark = n_sources;
             err = load_file(state, beside, beside, used_name, said, false); // the source keeps the path now
-            if (err == PINAX_ERR_STATE && !*said) { // the name is a module of the host: that one is meant
-                for (int k = mark; k < n_sources; ++k) {
-                    if (strcmp(sources[k].name, used_name) == 0)
-                        sources[k].name[0] = '\0';
-                }
-                err = PINAX_OK;
-            }
             if (err != PINAX_OK && !*said && err != PINAX_ERR_SYNTAX && err != PINAX_ERR_TYPE) {
                 fprintf(stderr, "%s: %s\n", beside, err_name(err));
                 *said = true;
@@ -545,6 +551,23 @@ static void show_fault_locals(const pinax_state *state, FILE *out) {
             fprintf(out, "%.*s\n", (int)len, (const char *)text);
         } else
             fprintf(out, "%lld\n", (long long)v.i);
+    }
+}
+
+// After a fault: the calls it came through, and the places a failure passed before it ended the run (RFC-0061).
+// Nothing when there was only the one place already told.
+static void show_calls(const pinax_state *state, const char *unnamed, FILE *out) {
+    for (unsigned part = 0; part < 2; ++part) {
+        pinax_frame f;
+        for (uint32_t k = 0; pnx_calls_shown(state, part, k, &f); ++k) {
+            pinax_str file = {(const unsigned char *)unnamed, f.module.len ? 0 : strlen(unnamed)};
+            for (int s = 0; s < n_sources && !file.len; ++s)
+                if (proven_u8str_view_eq(view_of_c(sources[s].name), (proven_u8str_view_t){f.module.ptr, f.module.len}))
+                    file = (pinax_str){(const unsigned char *)sources[s].path, strlen(sources[s].path)};
+            char         line[512];
+            const size_t n = pnx_calls_line(line, sizeof line, &f, file);
+            fprintf(out, "%s%s  %.*s\n", k ? "" : pnx_calls_titles[part], k ? "" : "\n", (int)n, line);
+        }
     }
 }
 
@@ -611,6 +634,7 @@ static int repl(pinax_state *state, size_t block_bytes) {
         if (err != PINAX_OK && !refused) { // a fault of the line, or an error without a place
             printf("error: %.*s\n", (int)why.len, (const char *)why.ptr);
             show_fault_locals(state, stdout);
+            show_calls(state, "", stdout);
         }
         fflush(stdout);
         n = 0;
@@ -850,7 +874,7 @@ static int run(int argc, char **argv) {
         err = pinax_host_register(state, "sh");
     if (err == PINAX_OK) // exp, log, pow and the trigonometric functions (D0121): the fast archive
         err = pinax_host_register_math(state);
-    static pinax_err (*const more[])(pinax_state *) = {pinax_host_register_math_more, pinax_host_register_date, // RFC-0060
+    static pinax_err (*const more[])(pinax_state *) = {pinax_host_register_calls, pinax_host_register_math_more, pinax_host_register_date, // RFC-0060, 0061
                                                        pinax_host_register_utf8, pinax_host_register_rng,
                                                        pinax_host_register_txt, pinax_host_register_fs};
     for (size_t k = 0; err == PINAX_OK && k < sizeof more / sizeof more[0]; ++k)
@@ -904,6 +928,7 @@ static int run(int argc, char **argv) {
     bool plain = stem.size > 0 && stem.size < sizeof module && !(stem.ptr[0] >= '0' && stem.ptr[0] <= '9');
     for (size_t k = 0; plain && k < stem.size; ++k)
         plain = is_name_byte((char)stem.ptr[k]);
+    plain = plain && !module_taken(state, stem); // a file named like a module is loaded under its path
     if (plain)
         memcpy(module, stem.ptr, stem.size);
     if (give_capacities(state, plain ? module : "") != PINAX_OK) {
@@ -913,10 +938,6 @@ static int run(int argc, char **argv) {
     }
     bool said = false;
     err = load_file(state, file_name, NULL, plain ? module : file_name, &said, seeing);
-    if (err == PINAX_ERR_STATE && plain && !said && !seeing) { // the file is named like a module of the host
-        plain = false;
-        err = load_file(state, file_name, NULL, file_name, &said, false);
-    }
     int status = 0;
     int asked = 0;
     if (err == PINAX_ERR_INTERRUPTED && pinax_host_exit_asked(&asked)) { // sh.exit: the program ends so
@@ -927,6 +948,7 @@ static int run(int argc, char **argv) {
         if (!said && err != PINAX_ERR_SYNTAX && err != PINAX_ERR_TYPE) // those two were reported with their place
             fprintf(stderr, "%s: %s\n", file_name, err_name(err));
         show_fault_locals(state, stderr); // and the locals of the word it happened in
+        show_calls(state, plain ? "" : file_name, stderr);
         status = 1;
     } else if (testing) {
         status = run_tests(state, plain ? module : "");

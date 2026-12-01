@@ -73,6 +73,9 @@ PINAX_HOST_API pinax_err pinax_host_register_date(pinax_state *state);
 PINAX_HOST_API pinax_err pinax_host_register_utf8(pinax_state *state);
 PINAX_HOST_API pinax_err pinax_host_register_rng(pinax_state *state);
 PINAX_HOST_API pinax_err pinax_host_register_txt(pinax_state *state);
+/* The module `calls` (RFC-0061): calls.failure, the places the last failure passed, and calls.now, the calls that led
+ * here, as text. A script that is not to see the names of the program around it does not get it. */
+PINAX_HOST_API pinax_err pinax_host_register_calls(pinax_state *state);
 /* The module "fs": files and directories by path (removed, renamed, copied, made, listed), in libpinax_more.a. It
  * reaches whatever the process may: no directory bounds it. Register it only for scripts that may. */
 PINAX_HOST_API pinax_err pinax_host_register_fs(pinax_state *state);

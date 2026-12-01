@@ -1,0 +1,8 @@
+rem refused
+use arr .
+record pt
+  x int
+end
+list pts pt 4
+list seen pts 4
+def f do 0 pts arr.remove_at end

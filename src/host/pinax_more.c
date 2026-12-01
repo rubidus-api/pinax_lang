@@ -2,6 +2,7 @@
 // build, no operating system and no C library (the WebAssembly build has them too). Written against pinax.h. Each is
 // registered by a function of its own, and a host that does not call it links none of it.
 #include "pinax_host.h"
+#include "pnx_calls.h"
 
 #include "proven/float_format.h"
 #include "proven/utf.h"
@@ -487,4 +488,39 @@ pinax_err pinax_host_register_txt(pinax_state *state) {
         {"fixed", "(x float, digits int gives s str)", txt_fixed, NULL, PINAX_WORD_PURE},
     };
     return pinax_register(state, "txt", words, sizeof words / sizeof words[0]);
+}
+
+// ---- calls (RFC-0061) ---------------------------------------------------------------------
+
+static pinax_err calls_text(pinax_call *call, const pinax_args *args, uint32_t which) {
+    pinax_state *const st = pinax_call_state(call);
+    char               out[4096]; // a line a frame; what does not fit is left out, whole lines only
+    size_t             n = 0;
+    pinax_frame        f = {.struct_size = sizeof f};
+    for (uint32_t k = 0; pinax_trace_frame(st, which, k, &f) == PINAX_OK; ++k) {
+        char         line[200];
+        const size_t len = pnx_calls_line(line, sizeof line, &f, (pinax_str){(const unsigned char *)"", 0});
+        if (n + len + 1 > sizeof out)
+            break;
+        if (n)
+            out[n++] = '\n';
+        n = pnx_calls_put(out, sizeof out, n, line, len);
+    }
+    return text_out(call, args, out, n);
+}
+static pinax_err calls_failure(pinax_call *call, void *user, const pinax_args *args) {
+    (void)user;
+    return calls_text(call, args, PINAX_TRACE_FAILURE);
+}
+static pinax_err calls_now(pinax_call *call, void *user, const pinax_args *args) {
+    (void)user;
+    return calls_text(call, args, PINAX_TRACE_NOW);
+}
+
+pinax_err pinax_host_register_calls(pinax_state *state) {
+    static const pinax_word_def words[] = {
+        {"failure", "(gives s str)", calls_failure, NULL, 0},
+        {"now", "(gives s str)", calls_now, NULL, 0},
+    };
+    return pinax_register(state, "calls", words, sizeof words / sizeof words[0]);
 }

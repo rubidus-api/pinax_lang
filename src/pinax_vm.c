@@ -72,6 +72,7 @@ static void task_enter(pinax_state *st, pnx_task *t, uint32_t dst) {
     t->state = PNX_TASK_RUNNING;
     st->task = t;
     ctx_load(st, &t->ctx);
+    PNX_FAIL_BEGINS(st); // a failure of the run that resumes it is not this task's
     if (t->wake_fail != PINAX_OK) { // the operation it waited for failed: its failure word is next
         st->fail = t->wake_fail;
         t->wake_fail = PINAX_OK;
@@ -105,6 +106,7 @@ static void task_leave(pinax_state *st, bool ended) {
     }
     st->task = t->parent;
     ctx_load(st, st->task ? &st->task->ctx : &st->main);
+    PNX_FAIL_BEGINS(st);
     if (st->resume_dst != UINT32_MAX)
         st->ibank[st->int_base + st->resume_dst] = ended;
 }
@@ -250,7 +252,7 @@ static bool pnx_proven_fired(const pinax_state *st, const int64_t *R, uint32_t a
 
 // How a run ends: with a fault (where it happened, the banks for the fault's locals, every task
 // gone when a task faulted) or done. pnx_execute, pnx_step and exported code (RFC-0028) end here.
-pinax_err pnx_exec_end(pinax_state *st, pinax_err result, uint32_t at, uint32_t ibase, uint32_t sbase,
+pinax_err pnx_exec_end(pinax_state *st, pinax_err result, uint32_t at, uint32_t ibase, uint32_t sbase, uint32_t depth,
                        const int64_t *R, uint32_t floor, uint64_t left, uint64_t count) {
     (void)R;
     if (result != PINAX_OK) {
@@ -262,6 +264,7 @@ pinax_err pnx_exec_end(pinax_state *st, pinax_err result, uint32_t at, uint32_t 
         st->fault_ibase = ibase;
         st->fault_sbase = sbase;
         pnx_fault_banks(st);
+        pnx_calls_note(st, at, depth);
         // a fault inside a task ends the run and every task; so does a deadlock, whose tasks could never go on
         if ((st->task || result == PINAX_ERR_DEADLOCK) && st->nest == 0)
             pnx_tasks_abort(st);
@@ -275,7 +278,7 @@ pinax_err pnx_exec_end(pinax_state *st, pinax_err result, uint32_t at, uint32_t 
     return result;
 }
 
-bool pnx_fault_apart(pinax_state *st, pinax_err result, uint32_t at, uint32_t ibase, uint32_t sbase) {
+bool pnx_fault_apart(pinax_state *st, pinax_err result, uint32_t at, uint32_t ibase, uint32_t sbase, uint32_t depth) {
     if (!st->task || !st->task->apart || result == PINAX_ERR_DEADLOCK || st->nest != 0)
         return false;
     st->fault_pc = at;
@@ -286,6 +289,7 @@ bool pnx_fault_apart(pinax_state *st, pinax_err result, uint32_t at, uint32_t ib
     st->fault_ibase = ibase;
     st->fault_sbase = sbase;
     pnx_fault_banks(st);
+    pnx_calls_note(st, at, depth);
     pnx_note_task_fault(st, result);
     task_leave(st, true); // the task is over; whoever resumed it goes on
     return true;
@@ -328,19 +332,19 @@ uint64_t pnx_turns_again(pinax_state *st, uint64_t left) {
     return left;
 }
 
-pinax_err pnx_exec_fault(pinax_state *st, pinax_err result, uint32_t at, uint32_t ibase, uint32_t sbase,
+pinax_err pnx_exec_fault(pinax_state *st, pinax_err result, uint32_t at, uint32_t ibase, uint32_t sbase, uint32_t depth,
                          const int64_t *R, uint32_t floor, uint64_t left, uint64_t count) {
     st->left = left;
-    if (pnx_fault_apart(st, result, at, ibase, sbase)) {
+    if (pnx_fault_apart(st, result, at, ibase, sbase, depth)) {
         st->instructions += count;
         return PNX_STEP_ON; // whoever resumed the task goes on: pnx_run_code enters the code again
     }
-    return pnx_exec_end(st, result, at, ibase, sbase, R, floor, left, count);
+    return pnx_exec_end(st, result, at, ibase, sbase, depth, R, floor, left, count);
 }
 
 pinax_err pnx_exec_out(pinax_state *st, uint32_t at, uint32_t ibase, uint32_t sbase, uint32_t depth, uint64_t count) {
     if (pnx_turn_out(st)) // the turn ran out, not the budget: the task faults at the CHECK
-        return pnx_exec_fault(st, PINAX_ERR_CANCELLED, at + 1, ibase, sbase, st->ibank + ibase, st->depth_floor, 0,
+        return pnx_exec_fault(st, PINAX_ERR_CANCELLED, at + 1, ibase, sbase, depth, st->ibank + ibase, st->depth_floor, 0,
                               count);
     return pnx_exec_suspend(st, at, ibase, sbase, depth, count);
 }
@@ -379,9 +383,10 @@ pinax_err pnx_step_host(pinax_state *st) {
     }
     if (with_failure_word && !fault) {
         st->fail = err; // the failure word is next
+        PNX_FAIL_BEGINS(st);
         return PNX_STEP_ON;
     }
-    return pnx_exec_fault(st, err, st->pc, ibase, sbase, st->ibank + ibase, st->depth_floor, st->left, 0);
+    return pnx_exec_fault(st, err, st->pc, ibase, sbase, st->depth, st->ibank + ibase, st->depth_floor, st->left, 0);
 #endif
 }
 #endif // !PINAX_NO_NATIVE
@@ -514,3 +519,143 @@ pinax_err pnx_exec_suspend(pinax_state *st, uint32_t at, uint32_t ibase, uint32_
 #define PNX_EXEC_PREFIX 0
 #include "pinax_exec.h"
 #endif // !PINAX_NO_NATIVE
+
+// ---- the module arr (RFC-0060): LMOD ------------------------------------------------------------
+
+// A cell of text: never more than N bytes, as FGETS reads a field.
+static uint32_t cell_text(const pnx_global *g, const uint8_t *cell) {
+    return cell[0] < g->elem_bytes ? cell[0] : g->elem_bytes - 1;
+}
+
+int pnx_list_mod(pinax_state *st, int64_t *R, pnx_scell *S, uint32_t w, uint32_t x) {
+    const uint32_t chosen = x & 0xffffu;
+    pnx_global    *g = &st->globals[PNX_GX(st, chosen)];
+    const uint32_t c = OP_C(w), op = c & PNX_LM_OP, n = g->length;
+    const size_t   size = g->elem_bytes;
+    const bool     text = (c & PNX_LM_TEXT) != 0, records = !text && (g->kind == PNX_G_ROWS || g->kind == PNX_G_TABLE);
+    int64_t *const r = R + OP_A(w);
+    pnx_scell *const s = S + OP_B(w);
+    if (op != PNX_LM_FIND && g->shared) // a reference may have chosen it
+        return PINAX_ERR_STATE;
+    switch (op) {
+    case PNX_LM_INS: {
+        const uint64_t at = (uint64_t)r[text || records ? 0 : 1];
+        const int64_t  value = r[0];
+        if (at > n)
+            return PINAX_ERR_RANGE;
+        r[1] = n < g->capacity;
+        if (n >= g->capacity)
+            return PNX_R_OK;
+        if (text && s->length > size - 1)
+            return PINAX_ERR_RANGE;
+        uint8_t *const cell = g->ptr + (size_t)at * size;
+        uint8_t        held[256]; // the text may lie in the cells that move
+        if (text)
+            __builtin_memcpy(held, pnx_view_bytes(st, *s), s->length);
+        st->charge += (n - at) * size;
+        __builtin_memmove(cell + size, cell, (size_t)(n - at) * size);
+        ++g->length;
+        if (text) {
+            cell[0] = (uint8_t)s->length;
+            __builtin_memcpy(cell + 1, held, s->length);
+        } else if (records) {
+            __builtin_memset(cell, 0, size);
+            r[0] = (int64_t)at + 1;
+        } else {
+            pnx_cell_put(g, at, value);
+        }
+        return PNX_R_OK;
+    }
+    case PNX_LM_DEL: {
+        const uint64_t at = (uint64_t)r[0];
+        if (at >= n)
+            return PINAX_ERR_RANGE;
+        uint8_t *const cell = g->ptr + (size_t)at * size;
+        if (text) {
+            const uint32_t len = cell_text(g, cell);
+            uint8_t *const copy = len ? pnx_region_alloc(st, len) : NULL;
+            if (len && !copy)
+                return PINAX_ERR_FULL;
+            if (len)
+                __builtin_memcpy(copy, cell + 1, len);
+            *s = len ? (pnx_scell){PNX_SEG_REGION, len, (uint64_t)(copy - st->region)} : (pnx_scell){PNX_SEG_EMPTY, 0, 0};
+        } else if (!records) {
+            r[0] = pnx_cell_get(g, at);
+        }
+        st->charge += (n - at) * size;
+        __builtin_memmove(cell, cell + size, (size_t)(n - at - 1) * size);
+        --g->length;
+        return PNX_R_OK;
+    }
+    case PNX_LM_REV: {
+        st->charge += n * size;
+        uint8_t held[64];
+        for (uint32_t k = 0; k < n / 2; ++k) {
+            uint8_t *a = g->ptr + k * size, *b = g->ptr + (n - 1 - k) * size;
+            for (size_t done = 0; done < size;) {
+                const size_t part = size - done < sizeof held ? size - done : sizeof held;
+                __builtin_memcpy(held, a + done, part);
+                __builtin_memcpy(a + done, b + done, part);
+                __builtin_memcpy(b + done, held, part);
+                done += part;
+            }
+        }
+        return PNX_R_OK;
+    }
+    case PNX_LM_COPY: {
+        const uint64_t to = (uint64_t)r[0], from = (uint64_t)r[1], count = (uint64_t)r[2];
+        const uint64_t number = x >> 16 ? (x >> 16) - 1 : (uint64_t)r[3];
+        if (number >= st->head->n_globals)
+            return PINAX_ERR_STATE;
+        const pnx_global *f = &st->globals[number]; // a register holds its number: the kind and the cells are looked at here
+        const bool f_rows = f->kind == PNX_G_ROWS || f->kind == PNX_G_TABLE;
+        if ((!f_rows && f->kind != PNX_G_ARRAY && f->kind != PNX_G_LIST) || f_rows != (text || records) ||
+            f->elem_bytes != size || (!f_rows && f->width != g->width))
+            return PINAX_ERR_STATE;
+        const bool grows = g->kind == PNX_G_LIST || g->kind == PNX_G_ROWS;
+        if (from > f->length || count > f->length - from || to > n || (!grows && count > n - to))
+            return PINAX_ERR_RANGE;
+        r[1] = count <= g->capacity - to;
+        if (!r[1])
+            return PNX_R_OK;
+        st->charge += count * size;
+        __builtin_memmove(g->ptr + (size_t)to * size, f->ptr + (size_t)from * size, (size_t)count * size);
+        if (to + count > n)
+            g->length = (uint32_t)(to + count);
+        return PNX_R_OK;
+    }
+    default: { // PNX_LM_FIND: in cells from the smallest up, as sort leaves them
+        const pnx_sortkey k = {NULL, 0, 0, text ? (uint32_t)size - 1 : g->width,
+                               (text ? PNX_SORT_STR : 0u) | (c & PNX_LM_U64 ? PNX_SORT_U64 : 0u) | (c & PNX_LM_FLOAT ? PNX_SORT_FLOAT : 0u)};
+        const uint8_t *want = text ? pnx_view_bytes(st, *s) : NULL;
+        const int64_t  value = r[0];
+        uint32_t       lo = 0, hi = n;
+        bool           equal = false;
+        while (lo < hi) {
+            const uint32_t mid = lo + (hi - lo) / 2;
+            int            order;
+            if (text) {
+                const uint8_t *cell = g->ptr + (size_t)mid * size;
+                const uint32_t len = cell_text(g, cell), m = len < s->length ? len : s->length;
+                order = m ? __builtin_memcmp(cell + 1, want, m) : 0;
+                if (order == 0)
+                    order = (len > s->length) - (len < s->length);
+                st->charge += m;
+            } else {
+                int64_t v = pnx_cell_get(g, mid), b = value;
+                if (k.flags & PNX_SORT_FLOAT)
+                    v = pnx_float_order(v), b = pnx_float_order(b);
+                order = k.flags & PNX_SORT_U64 ? ((uint64_t)v > (uint64_t)b) - ((uint64_t)v < (uint64_t)b) : (v > b) - (v < b);
+            }
+            equal = equal || order == 0;
+            if (order < 0)
+                lo = mid + 1;
+            else
+                hi = mid;
+        }
+        r[0] = lo;
+        r[1] = equal;
+        return PNX_R_OK;
+    }
+    }
+}

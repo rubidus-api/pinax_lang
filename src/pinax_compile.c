@@ -1917,7 +1917,8 @@ enum {
     BW_RX_MATCHES, BW_RX_SPLIT, BW_RX_REPLACE, BW_RX_REPLACE_INTO, BW_WAIT_TAKE, BW_WAIT_PUT, BW_RESCALE, BW_TO_DEC,
     BW_SORT, BW_SORT_DESC, BW_SORT_BY, BW_SORT_BY_DESC,
     BW_F_ADD, BW_F_SUB, BW_F_MUL, BW_F_DIV, BW_F_NEG, BW_F_ABS, BW_NEAR, BW_IS_NAN, BW_IS_FINITE, BW_TO_FLOAT,
-    BW_F_TO_INT, BW_STR_TO_FLOAT, BW_F_SQRT, BW_F_FLOOR, BW_F_CEIL, BW_F_TRUNC, BW_F_ROUND, BW_F_MIN, BW_F_MAX
+    BW_F_TO_INT, BW_STR_TO_FLOAT, BW_F_SQRT, BW_F_FLOOR, BW_F_CEIL, BW_F_TRUNC, BW_F_ROUND, BW_F_MIN, BW_F_MAX,
+    BW_ARR_INSERT, BW_ARR_REMOVE, BW_ARR_REVERSE, BW_ARR_COPY, BW_ARR_SEARCH
 };
 static const struct builtin {
     const char *name;
@@ -1980,6 +1981,8 @@ static const struct builtin {
     {"sqrt", BW_F_SQRT, 13},        {"floor", BW_F_FLOOR, 13},     {"ceil", BW_F_CEIL, 13},
     {"trunc", BW_F_TRUNC, 13},      {"round", BW_F_ROUND, 13},     {"min", BW_F_MIN, 13},
     {"max", BW_F_MAX, 13},
+    {"insert_at", BW_ARR_INSERT, 14}, {"remove_at", BW_ARR_REMOVE, 14}, {"reverse", BW_ARR_REVERSE, 14},
+    {"copy", BW_ARR_COPY, 14},       {"search", BW_ARR_SEARCH, 14},
 };
 
 // A word of the core (module 0, written bare) or of a standard module (1: str, 2: fmt, written
@@ -1990,7 +1993,7 @@ static uint8_t standard_module(name n) {
     return name_is(n, "str") ? 1 : name_is(n, "fmt") ? 2 : name_is(n, "hash") ? 3 : name_is(n, "encode") ? 4
          : name_is(n, "bytes") ? 5 : name_is(n, "ptn") ? 6 : name_is(n, "rex") ? 7 : name_is(n, "json") ? 8
          : name_is(n, "csv") ? 9 : name_is(n, "sheet") ? 10
-         : name_is(n, "toml") ? 11 : name_is(n, "md") ? 12 : name_is(n, "f") ? 13 : 0;
+         : name_is(n, "toml") ? 11 : name_is(n, "md") ? 12 : name_is(n, "f") ? 13 : name_is(n, "arr") ? 14 : 0;
 }
 
 static const struct builtin *find_builtin(name n, uint8_t module) {
@@ -2755,12 +2758,12 @@ static bool guard(comp *c, const sig *s, const uint32_t base[2], const uint32_t 
             return false;
         const uint32_t keep = slot_of(c, f->depth - 1);
         c->leaving = true;
-        const bool ran = emit(c, PNX_ABX(PNX_GETFAIL, keep, 0)) != NONE && emit_defers(c, 0);
+        const bool ran = emit(c, PNX_ABX(PNX_GETFAIL, keep, 1)) != NONE && emit_defers(c, 0);
         c->leaving = false;
         if (!ran)
             return false;
         --f->depth;
-        if (!nothing_owned(c) || emit(c, PNX_ABC(PNX_FAILR, keep, 0, 0)) == NONE)
+        if (!nothing_owned(c) || emit(c, PNX_ABC(PNX_FAILR, keep, 1, 0)) == NONE)
             return false;
         restore_owns(f, states, f->n_locals);
         __builtin_memcpy(f->stack + before, results, (after - before) * sizeof(entry));
@@ -6910,6 +6913,140 @@ static bool guard_op(comp *c, tid out) {
     return advance(c) && guard(c, &s, base, in, false);
 }
 
+// The rows of list `gi` move: nothing may keep one, as for truncate.
+static bool rows_move(comp *c, uint32_t gi) {
+    if (gi >= REF_GLOBAL) { // through a parameter: the callers' lists are looked at
+        const local *l = ref_local(c, gi - REF_GLOBAL);
+        if (c->f != c->word_fn || !l)
+            return type_error(c, "this list is not reachable here");
+        ((wordsym *)c->words.ptr + c->def_index)->truncs |= (uint16_t)(1u << (l - c->f->locals));
+        return true;
+    }
+    trunc_site *t = vec_push(c, &c->truncs, sizeof *t);
+    if (t)
+        *t = (trunc_site){gi, c->tok.line, c->tok.column, NONE, 0};
+    return t != NULL;
+}
+
+// The module arr (RFC-0060): the middle of a list. One instruction, LMOD.
+static bool arr_word(comp *c, uint8_t id) {
+    fn *f = c->f;
+    const globalsym *g, *from = NULL;
+    uint32_t         gi, fi = 0;
+    if (id == BW_ARR_COPY && !need_coll(c, &from, &fi)) // to from n dst src arr.copy
+        return false;
+    if (!need_coll(c, &g, &gi))
+        return false;
+    if (g->kind != GK_ARRAY && g->kind != GK_LIST)
+        return type_error(c, "the procedures of arr take an array or a list");
+    if ((id == BW_ARR_INSERT || id == BW_ARR_REMOVE) && g->kind != GK_LIST)
+        return type_error(c, "insert_at and remove_at take a list; an array is always full");
+    const bool records = g->record != NONE;
+    const tid  cell = records ? TY_NONE : num_base(c, g->type);
+    uint32_t   flags = g->strcap ? PNX_LM_TEXT : 0, n_in = 0, op = PNX_LM_REV;
+    switch (id) {
+    case BW_ARR_INSERT:
+        op = PNX_LM_INS, n_in = records ? 1 : 2;
+        if (!need(c, n_in))
+            return false;
+        if (f->stack[f->depth - 1].type != TY_INT || (!records && f->stack[f->depth - 2].type != g->type))
+            return type_error(c, records ? "insert_at on a list of records takes the place and gives the new row: i rows arr.insert_at or_fail"
+                                         : "insert_at takes a value of the list's type and the place: v i xs arr.insert_at or_fail");
+        if (!records) {
+            const entry *v = &f->stack[f->depth - 2];
+            if (v->owned || (v->src && f->locals[v->src - 1].state == L_OWNS))
+                return type_error(c, "insert_at can fail and lose an owned row; store it with set, into a field or into a global");
+        }
+        break;
+    case BW_ARR_REMOVE:
+        op = PNX_LM_DEL, n_in = 1;
+        if (!need(c, 1))
+            return false;
+        if (f->stack[f->depth - 1].type != TY_INT)
+            return type_error(c, "remove_at takes the place and a list: i xs arr.remove_at");
+        break;
+    case BW_ARR_COPY:
+        op = PNX_LM_COPY, n_in = 3;
+        if (!need(c, 3))
+            return false;
+        for (uint32_t k = 1; k <= 3; ++k)
+            if (f->stack[f->depth - k].type != TY_INT)
+                return type_error(c, "copy takes two places and a count: to from n dst src arr.copy or_fail");
+        if ((from->kind != GK_ARRAY && from->kind != GK_LIST) || from->record != g->record || from->strcap != g->strcap ||
+            (!records && from->type != g->type))
+            return type_error(c, "copy takes two collections of the same cells");
+        break;
+    case BW_ARR_SEARCH:
+        op = PNX_LM_FIND, n_in = 1;
+        if (records)
+            return type_error(c, "search looks in cells of values; a list of records has none");
+        if (!need(c, 1))
+            return false;
+        if (f->stack[f->depth - 1].type != g->type)
+            return type_error(c, "search takes a value of the cells' type: v xs arr.search");
+        if (!g->strcap) {
+            if (cell == TY_FLOAT)
+                flags |= PNX_LM_FLOAT;
+            else if (cell != TY_INT && cell != TY_BOOL && !is_narrow(cell))
+                return type_error(c, "search looks in cells of int, a narrow integer, dec(N), float, bool or str(N)");
+            else if (cell == (tid)(TY_NARROW + PNX_W_64))
+                flags |= PNX_LM_U64;
+        }
+        break;
+    default: break;
+    }
+    if (records && op != PNX_LM_FIND && !rows_move(c, gi))
+        return false;
+    const tid  out = g->type;
+    const bool text = g->strcap != 0;
+    for (uint32_t k = f->depth - n_in; k < f->depth; ++k)
+        if (!settle(c, k))
+            return false;
+    uint32_t too_long = NONE;
+    if (op == PNX_LM_INS && text) { // a text too long fails with err.range under the guard (RFC-0032), as push
+        const uint32_t vs = slot_of(c, f->depth - 2), t = top_slot(c, BANK_I, 2);
+        if (emit(c, PNX_ABC(PNX_SLEN, t, vs, 0)) == NONE || emit(c, PNX_ABX(PNX_LOADI, t + 1, g->strcap)) == NONE ||
+            emit(c, PNX_ABC(PNX_JLE, t, t + 1, 2)) == NONE || emit(c, PNX_ABX(PNX_SETFAIL, 0, PINAX_ERR_RANGE)) == NONE ||
+            !jump_later(c, &too_long))
+            return false;
+    }
+    f->depth -= n_in;
+    if (!settle_all(c))
+        return false;
+    const uint32_t a = top_slot(c, BANK_I, op == PNX_LM_COPY ? 4 : 2), b = top_slot(c, BANK_S, 1);
+    uint32_t       x = gi, source = 0;
+    if (op == PNX_LM_COPY) {
+        if (fi >= REF_GLOBAL) {
+            if (emit(c, PNX_ABC(PNX_MOVI, a + 3, fi - REF_GLOBAL, 0)) == NONE)
+                return false;
+        } else {
+            source = fi + 1;
+        }
+    }
+    if (op != PNX_LM_FIND && !read_only(c, gi))
+        return false;
+    if (gi >= REF_GLOBAL) {
+        if (!select_ref(c, gi - REF_GLOBAL))
+            return false;
+        x = PNX_GSELECTED;
+    }
+    if (emit(c, PNX_ABC(PNX_LMOD, a, b, op | flags)) == NONE || emit(c, x | source << 16) == NONE)
+        return false;
+    f->def_at = NONE;
+    switch (op) {
+    case PNX_LM_INS:
+    case PNX_LM_COPY:
+        if (emit(c, PNX_ABX(PNX_SETFAIL, 0, PINAX_ERR_FULL)) == NONE || emit(c, PNX_ABC(PNX_JNEI, a + 1, 0, 1)) == NONE)
+            return false;
+        if (too_long != NONE)
+            land(c, &too_long);
+        return guard_op(c, records && op == PNX_LM_INS ? out : TY_NONE);
+    case PNX_LM_DEL: return (records || push_slot(c, out)) && advance(c);
+    case PNX_LM_FIND: return push_slot(c, TY_INT) && push_slot(c, TY_BOOL) && advance(c);
+    default: return advance(c);
+    }
+}
+
 // The words the compiler expands itself. The current token is the word; like a call, this
 // ends with the token after the word (and after its guard) current.
 // A sort of collection `gi`: the work area must have a cell for each of its cells.
@@ -7121,6 +7258,12 @@ static bool builtin(comp *c, const struct builtin *w) {
             return false;
         return emit_def(c, PNX_ABC(PNX_PCAP, slot_of(c, f->depth - 1), ra, 0), BANK_S) != NONE && advance(c);
     }
+    case BW_ARR_INSERT:
+    case BW_ARR_REMOVE:
+    case BW_ARR_REVERSE:
+    case BW_ARR_COPY:
+    case BW_ARR_SEARCH:
+        return arr_word(c, w->id);
     case BW_SORT:
     case BW_SORT_DESC: { // xs sort : the cells in order, in place (RFC-0030)
         if (!need_coll(c, &g, &gi))
@@ -7283,7 +7426,15 @@ static bool builtin(comp *c, const struct builtin *w) {
         const sig bs = *((const sig *)c->btypes.ptr + (type - TY_BLOCK));
         if (!settle(c, f->depth - 1))
             return false;
-        const uint32_t which = slot_of(c, f->depth - 1);
+        uint32_t which = slot_of(c, f->depth - 1), moved = 0;
+        for (uint32_t k = 0; k < bs.n_in; ++k) // a collection takes a register only as an argument: what is above it moves up
+            moved += bs.in[k] == TY_BUF || is_ref(bs.in[k]);
+        if (moved) { // and would be written over the value
+            if (emit(c, PNX_ABC(PNX_MOVI, which + moved, which, 0)) == NONE)
+                return false;
+            (void)top_slot(c, BANK_I, moved + 1);
+            which += moved;
+        }
         --f->depth;
         uint32_t base[2], in[2], out[2];
         if (!call_args(c, &bs, base, false) || (bs.fails && !settle_all(c)))
@@ -11405,9 +11556,9 @@ static bool truncs_ok(comp *c) {
             kept = ((const constant *)c->consts.ptr)[i].type == row;
         if (kept)
             return error_at(c, PINAX_ERR_TYPE, t.line, t.column,
-                            t.word == NONE ? "this list's rows are kept by a field, a global, a collection, a named row or an index; it cannot be truncated"
+                            t.word == NONE ? "this list's rows are kept by a field, a global, a collection, a named row or an index; it cannot be truncated, nor its rows moved"
                                            : "this list's rows are kept by a field, a global, a collection, a named row or an index; the procedure it "
-                                             "is given to truncates it");
+                                             "is given to truncates it or moves its rows");
     }
     return true;
 }

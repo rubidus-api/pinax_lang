@@ -1,6 +1,6 @@
 // pinax_ptn.c - the small pattern matcher of the module ptn (RFC-0009 section 4.3): Lua-sized
 // patterns of byte classes, sets, four repetitions, anchors and nine captures. No
-// alternation, no grouped repetition, no back references, no %b or %f.
+// alternation, no grouped repetition, no back references. %bxy is a balanced piece from x to its y, %f[set] a frontier.
 //
 // The matcher goes back on failure, as Lua's does. Its recursion is bounded by the length of
 // the pattern (at most PNX_PTN_MAX bytes); its work by a count of steps per call.
@@ -161,6 +161,37 @@ static const uint8_t *ptn_match_at(ptn_matcher *m, const uint8_t *s, const uint8
         }
         if (*p == '$' && p + 1 == m->pend)
             return s == m->send ? s : NULL;
+        if (*p == '%' && p + 1 < m->pend && p[1] == 'b') { // from x to the y that closes it
+            if (m->pend - p < 4) {
+                m->abort = true;
+                return NULL;
+            }
+            if (s >= m->send || *s != p[2])
+                return NULL;
+            uint32_t deep = 1;
+            const uint8_t *t = s + 1;
+            for (; t < m->send && deep; ++t)
+                deep = *t == p[3] ? deep - 1 : *t == p[2] ? deep + 1 : deep;
+            m->steps += (uint64_t)(t - s);
+            if (m->steps > PNX_PTN_STEPS)
+                m->abort = true;
+            if (deep || m->abort)
+                return NULL;
+            s = t;
+            p += 4;
+            continue;
+        }
+        if (*p == '%' && p + 1 < m->pend && p[1] == 'f') { // the byte before is not in the set, the next is; NUL at both ends
+            const uint8_t *fe = p + 2 < m->pend && p[2] == '[' ? ptn_item_end(m, p + 2) : NULL;
+            if (!fe) {
+                m->abort = true;
+                return NULL;
+            }
+            if (ptn_in_set(s == m->s ? 0 : s[-1], p + 2, fe) || !ptn_in_set(s < m->send ? *s : 0, p + 2, fe))
+                return NULL;
+            p = fe;
+            continue;
+        }
         const uint8_t *ep = ptn_item_end(m, p);
         if (!ep) {
             m->abort = true;
@@ -248,8 +279,25 @@ bool pnx_ptn_check(const uint8_t *pat, uint32_t plen, const char **why) {
         }
         if (*p == '$' && p + 1 == m.pend)
             break;
-        if (*p == '%' && p + 1 < m.pend && (p[1] == 'b' || p[1] == 'f' || ptn_digit(p[1]))) {
-            *why = "%b, %f and back references are not supported";
+        if (*p == '%' && p + 1 < m.pend && p[1] == 'b') {
+            if (m.pend - p < 4) {
+                *why = "%b is followed by two bytes, the one that opens and the one that closes";
+                return false;
+            }
+            p += 4;
+            continue;
+        }
+        if (*p == '%' && p + 1 < m.pend && p[1] == 'f') {
+            const uint8_t *fe = p + 2 < m.pend && p[2] == '[' ? ptn_item_end(&m, p + 2) : NULL;
+            if (!fe) {
+                *why = "%f is followed by a set: %f[%w]";
+                return false;
+            }
+            p = fe;
+            continue;
+        }
+        if (*p == '%' && p + 1 < m.pend && ptn_digit(p[1])) {
+            *why = "back references are not supported";
             return false;
         }
         const uint8_t *ep = ptn_item_end(&m, p);

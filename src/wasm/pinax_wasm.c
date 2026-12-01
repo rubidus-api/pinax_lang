@@ -5,6 +5,7 @@
 // Memory: the state's block and the text a page passes are taken from the module's memory,
 // which grows on demand; a module serves one state at a time.
 
+#include "host/pnx_calls.h"
 #include "host/pinax_host.h" // pinax_host_register_math
 #include "pinax.h"
 #include "pinax_internal.h" // pnx_format_float
@@ -232,7 +233,7 @@ WASM_EXPORT("pnx_wasm_open") int32_t pnx_wasm_open(size_t bytes) {
         err = pinax_register(state, "io", words, sizeof words / sizeof words[0]);
     if (err == PINAX_OK) // exp, log, pow and the trigonometric functions: the small build (D0121)
         err = pinax_host_register_math(state);
-    static pinax_err (*const more[])(pinax_state *) = {pinax_host_register_math_more, pinax_host_register_date, // RFC-0060
+    static pinax_err (*const more[])(pinax_state *) = {pinax_host_register_calls, pinax_host_register_math_more, pinax_host_register_date, // RFC-0060, 0061
                                                        pinax_host_register_utf8, pinax_host_register_rng,
                                                        pinax_host_register_txt};
     for (size_t k = 0; err == PINAX_OK && k < sizeof more / sizeof more[0]; ++k)
@@ -270,6 +271,17 @@ WASM_EXPORT("pnx_wasm_fault_local") const uint32_t *pnx_wasm_fault_local(uint32_
     if (!state || pinax_fault_local(state, index, &name, &v) != PINAX_OK)
         return NULL;
     return packed(name, &v);
+}
+
+// After a fault: line `index` of the places of the failure (part 0) or the calls (1) that pnx shows (RFC-0061), NULL past
+// the last; ended by a zero.
+WASM_EXPORT("pnx_wasm_fault_call") const char *pnx_wasm_fault_call(uint32_t part, uint32_t index) {
+    static char line[200];
+    pinax_frame f;
+    if (!state || !pnx_calls_shown(state, part, index, &f))
+        return NULL;
+    line[pnx_calls_line(line, sizeof line - 1, &f, (pinax_str){NULL, 0})] = 0;
+    return line;
 }
 
 // A session (pinax_eval): the text the page wrote at pnx_wasm_text() runs as one line of it.

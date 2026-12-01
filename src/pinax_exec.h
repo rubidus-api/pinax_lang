@@ -155,6 +155,8 @@ again:
             ++pc;                                                                                  \
         else if (r != PNX_R_FAILED)                                                                \
             FAULT((pinax_err)r);                                                                   \
+        else                                                                                       \
+            PNX_FAIL_BEGINS(st);                                                                   \
         NEXT();                                                                                    \
     }                                                                                              \
     CASE(name##W) {                                                                                \
@@ -164,6 +166,8 @@ again:
             ++pc;                                                                                  \
         else if (r != PNX_R_FAILED)                                                                \
             FAULT((pinax_err)r);                                                                   \
+        else                                                                                       \
+            PNX_FAIL_BEGINS(st);                                                                   \
         NEXT();                                                                                    \
     }
 #define RUNF2(name)                                                                                \
@@ -174,6 +178,8 @@ again:
             ++pc;                                                                                  \
         else if (r != PNX_R_FAILED)                                                                \
             FAULT((pinax_err)r);                                                                   \
+        else                                                                                       \
+            PNX_FAIL_BEGINS(st);                                                                   \
         NEXT();                                                                                    \
     }
 #define RUNF(name)                                                                                 \
@@ -183,6 +189,8 @@ again:
             ++pc;                                                                                  \
         else if (r != PNX_R_FAILED)                                                                \
             FAULT((pinax_err)r);                                                                   \
+        else                                                                                       \
+            PNX_FAIL_BEGINS(st);                                                                   \
         NEXT();                                                                                    \
     }
         // Compare and branch: the function is the condition.
@@ -281,14 +289,21 @@ again:
         }
         CASE(FAIL) {
             st->fail = (pinax_err)OP_BX(w);
+            PNX_FAIL_BEGINS(st);
             goto fail_return;
         }
         CASE(FAILR) {
-            st->fail = (pinax_err)R[OP_A(w)];
+            // A failure is passed on when nothing failed since: a defer kept its number above the code (GETFAIL's field);
+            // of `fail e` only the code is known (RFC-0061).
+            const uint64_t again = (uint64_t)R[OP_A(w)];
+            if (OP_B(w) ? (uint32_t)(again >> 32) != (st->fail_serial & 0x7fffffffu) : st->fail != (pinax_err)again)
+                PNX_FAIL_BEGINS(st);
+            st->fail = OP_B(w) ? (pinax_err)(uint32_t)again : (pinax_err)again;
             goto fail_return;
         }
         CASE(RETF) {
         fail_return:
+            PNX_FAIL_PASSES(st, (uint32_t)(pc - code));
             if (depth == floor)
                 FAULT(st->fail);
             const pnx_frame f = st->ctrl[--depth];
@@ -347,8 +362,10 @@ again:
                 ++pc;
             else if (fault)
                 FAULT(err);
-            else
+            else {
                 st->fail = err;
+                PNX_FAIL_BEGINS(st);
+            }
             NEXT();
         }
 
@@ -375,6 +392,7 @@ again:
             }
             if (!t) {
                 st->fail = PINAX_ERR_FULL;
+                PNX_FAIL_BEGINS(st);
                 NEXT();
             }
             if (callee->int_cells > t->int_slots || callee->str_cells > t->str_slots)
@@ -426,6 +444,7 @@ again:
                 t->yielded = false;
                 if (t->cancelled) {
                     st->fail = PINAX_ERR_CANCELLED;
+                    PNX_FAIL_BEGINS(st);
                     NEXT();
                 }
                 ++pc;
@@ -477,6 +496,7 @@ again:
                 t->yielded = t->blocked = false;
                 if (t->cancelled) {
                     st->fail = PINAX_ERR_CANCELLED;
+                    PNX_FAIL_BEGINS(st);
                     NEXT();
                 }
             }
@@ -638,13 +658,13 @@ suspended:
 
 finished:
     st->left = left;
-    if (result != PINAX_OK && pnx_fault_apart(st, result, (uint32_t)(pc - code), ibase, sbase)) {
+    if (result != PINAX_OK && pnx_fault_apart(st, result, (uint32_t)(pc - code), ibase, sbase, depth)) {
         LOAD_CTX(); // a task of an `apart` set faulted: it alone ends (RFC-0029)
         result = PINAX_OK;
         GIVE_BACK();
         AGAIN();
     }
-    return pnx_exec_end(st, result, (uint32_t)(pc - code), ibase, sbase, R, floor, left, count);
+    return pnx_exec_end(st, result, (uint32_t)(pc - code), ibase, sbase, depth, R, floor, left, count);
 }
 
 #undef FAULT

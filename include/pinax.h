@@ -20,7 +20,7 @@ extern "C" {
 #endif
 
 #define PINAX_VERSION_MAJOR 0
-#define PINAX_VERSION_MINOR 40
+#define PINAX_VERSION_MINOR 41
 #define PINAX_VERSION_PATCH 0
 #define PINAX_FORMAT 2 /* source, image and share-file format (RFC-0012); bumped by breaking changes */
 /* The binary interface (RFC-0058, D0116): a host compiled against this header runs with any later
@@ -147,7 +147,8 @@ enum {
     PINAX_FEATURE_COMPILER   = 64,  /* pinax_load and pinax_eval take source */
     PINAX_FEATURE_NATIVE     = 128, /* exported code can be attached */
     PINAX_FEATURE_FAST_FLOAT = 256, /* the fast text of a float, with its tables */
-    PINAX_FEATURE_FAST_CRC   = 512  /* crc32 with its tables */
+    PINAX_FEATURE_FAST_CRC   = 512, /* crc32 with its tables */
+    PINAX_FEATURE_FAILURE_TRACE = 1024 /* PINAX_TRACE_FAILURE is kept */
 };
 PINAX_API uint32_t  pinax_features(void);
 /* Text of the last failure, valid until the next call on this state. */
@@ -474,6 +475,35 @@ PINAX_API void      pinax_on_barrier(pinax_state *state, void (*barrier)(void *u
  * most 16 locals are kept, while their names, types and str bytes fit in 1 KB; a str value is
  * cut to its first 32 bytes. Valid until the next run that ends, with a fault or without. */
 PINAX_API pinax_err pinax_fault_local(const pinax_state *state, uint32_t index, pinax_str *name, pinax_value *out);
+/* The calls a fault came through, and the places a failure passed (RFC-0061): one frame a call. `index` counts from 0;
+ * past the last, or when there is nothing to tell, PINAX_ERR_NOT_FOUND. A reading function: a callback may call it.
+ *  PINAX_TRACE_FAULT    the calls of the last run that ended with a fault, the innermost first; valid as long as
+ *                       pinax_fault_local() is, also after a load that was undone, and in a task fault's function the task's
+ *  PINAX_TRACE_FAILURE  the places the last failure (`or fail`) was passed on from, where it began first
+ *  PINAX_TRACE_NOW      the calls of a suspended or waiting run, or, inside a host function, of the run that called it
+ *                       (its innermost frame then has no line)
+ * At most the 24 innermost and the 8 outermost calls are kept, and the first 16 and the last 16 places; a frame between
+ * them, PINAX_FRAME_SKIPPED, says how many are not. A call in the last place of a procedure takes its frame over: such
+ * calls are told by one frame PINAX_FRAME_TAIL, the procedure the first of them was made from, when the run
+ * began with it or it was called by its name. module and word live until the next call that runs or loads. */
+typedef struct pinax_frame {
+    size_t    struct_size;  /* sizeof(pinax_frame) */
+    pinax_str module, word; /* "" when there is no name */
+    uint32_t  line;         /* 0: not known (code without lines) */
+    uint32_t  kind;         /* PINAX_FRAME_... */
+    uint32_t  skipped;      /* PINAX_FRAME_SKIPPED: how many */
+    uint32_t  reserved;
+} pinax_frame;
+enum {
+    PINAX_FRAME_CALL    = 0,
+    PINAX_FRAME_TOP     = 1, /* the code outside definitions, or a line of a session */
+    PINAX_FRAME_TAIL    = 2,
+    PINAX_FRAME_TASK    = 3, /* the run that resumed the task the frames before belong to: where it did */
+    PINAX_FRAME_SKIPPED = 4
+};
+enum { PINAX_TRACE_FAULT = 0, PINAX_TRACE_FAILURE = 1, PINAX_TRACE_NOW = 2 };
+PINAX_API pinax_err pinax_trace_frame(const pinax_state *state, uint32_t which, uint32_t index, pinax_frame *out);
+
 /* A task of a set declared `apart` (tasks NAME count depth region apart) that faults ends alone;
  * the run goes on. This counts them since the state opened; `last`, when not NULL, gets where the
  * last one happened and why ("module:line: error"), and pinax_fault_local() reads its locals until

@@ -124,6 +124,19 @@ export async function createPinax(bytes, { write = () => {}, blockBytes = 16 << 
             const text = (i) => decoder.decode(view(w[i], w[i + 1]));
             out(2, `  ${text(3)} ${text(5)} = ${shown(at, false)}\n`);
         }
+        for (let part = 0; part < 2; ++part) { // the places of the failure, the calls it came through
+            for (let k = 0; ; ++k) {
+                const at = x.pnx_wasm_fault_call(part, k);
+                if (!at)
+                    break;
+                let n = 0;
+                while (view(at + n, 1)[0])
+                    ++n;
+                const text = decoder.decode(view(at, n)).replace(/^line /, `${name}:`);
+                const shown = /^[^ ]*:/.test(text) || text.startsWith("... ") ? text : `${name}: ${text}`;
+                out(2, `${k ? "" : part ? "called by\n" : "the failure came from\n"}  ${shown}\n`);
+            }
+        }
         return kind;
     }
 

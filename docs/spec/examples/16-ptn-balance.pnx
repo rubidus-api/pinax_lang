@@ -1,3 +1,5 @@
-rem refused
+rem run
+use io .
 use ptn .
-def f s str gives bool do s "%b()" ptn.is_match end
+"f(a(b)c)d" "%b()" ptn.match or_else drop "none" end io.println
+"THE (quick) fox" "%f[%a]%a+%f[%A]" ptn.matches do to w w io.println end each

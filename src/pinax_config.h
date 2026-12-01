@@ -1,7 +1,8 @@
 // pinax_config.h - which parts a build holds (D0127). The parts and their macros:
 //   rex json csv sheet toml md compiler native   PINAX_NO_REX ... PINAX_NO_COMPILER, PINAX_NO_NATIVE leave the part out
+//   failure_trace                                PINAX_NO_FAILURE_TRACE: the places a failure passed are not kept (RFC-0061)
 //   fast_float fast_crc                          PINAX_SMALL_FLOAT, PINAX_SMALL_CRC build it small (the same answers)
-// An edition sets them: PINAX_EDITION_MIN has none of the parts, PINAX_EDITION_MID the compiler and the two fast ones,
+// An edition sets them: PINAX_EDITION_MIN has none of the parts, PINAX_EDITION_MID the compiler, failure_trace and the two fast ones,
 // and without either the build has all. PINAX_WITH_JSON and the like put a part back into an edition. pinax.c begins
 // with this file; nob gives proven_c_lib's files the same choice.
 #ifndef PINAX_CONFIG_H
@@ -36,6 +37,9 @@
 #endif
 
 #if defined(PINAX_EDITION_MIN)
+#if !defined(PINAX_WITH_FAILURE_TRACE) && !defined(PINAX_NO_FAILURE_TRACE)
+#define PINAX_NO_FAILURE_TRACE
+#endif
 #if !defined(PINAX_WITH_COMPILER) && !defined(PINAX_NO_COMPILER)
 #define PINAX_NO_COMPILER
 #endif

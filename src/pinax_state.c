@@ -193,6 +193,7 @@ pnx_program pnx_program_now(const pinax_state *st) {
 }
 
 void pnx_program_restore(pinax_state *st, const pnx_program *p) {
+    st->calls.n = st->fail_n = 0; // places of code that goes away
     st->counts = p->counts;
     st->head = p->head ? &st->counts : NULL;
     for (unsigned part = 0; part < PNX_PARTS; ++part) {
@@ -544,6 +545,9 @@ uint32_t pinax_features(void) {
 #if !defined(PINAX_SMALL_CRC)
     f |= PINAX_FEATURE_FAST_CRC;
 #endif
+#if !defined(PINAX_NO_FAILURE_TRACE)
+    f |= PINAX_FEATURE_FAILURE_TRACE;
+#endif
     return f;
 }
 
@@ -589,7 +593,7 @@ pinax_err pinax_register(pinax_state *st, const char *module, const pinax_word_d
         return fail(st, PINAX_ERR_STATE, "host words must be registered before code is loaded");
     // a standard module is part of the language: `use str .` never finds a host word of it (RFC-0060 5.3)
     static const char *const standard[] = {"str", "fmt", "hash", "encode", "bytes", "ptn", "rex", "json",
-                                           "csv", "sheet", "toml", "md", "args", "f"};
+                                           "csv", "sheet", "toml", "md", "args", "f", "arr"};
     for (size_t k = 0; k < sizeof standard / sizeof standard[0]; ++k)
         if (text_equal(module, standard[k]))
             return fail(st, PINAX_ERR_ARGUMENT, "host word: the module has the name of a standard module");
@@ -860,6 +864,33 @@ static const char *check_word(const pinax_state *st, uint32_t index, span range,
                                               ((code[i - 2] >> 16) & 0xffu) != PNX_G_BUFFER || x == PNX_GSELECTED))
                 return "code: a sheet word of a file without the GSEL of its buffer";
         }
+        if (op == PNX_LMOD) { // RFC-0060: the registers, the collection, what its cells are
+            const uint32_t sub = c & PNX_LM_OP, gi = x & 0xffffu, from = x >> 16;
+            const bool     sel = gi == PNX_GSELECTED, text = (c & PNX_LM_TEXT) != 0;
+            if (sub >= PNX_LM_COUNT || (c & ~(uint32_t)(PNX_LM_OP | PNX_LM_TEXT | PNX_LM_U64 | PNX_LM_FLOAT)) ||
+                ((c & (PNX_LM_U64 | PNX_LM_FLOAT)) && (sub != PNX_LM_FIND || text || (c & PNX_LM_U64 && c & PNX_LM_FLOAT))) ||
+                (from && sub != PNX_LM_COPY))
+                return "code: unknown operation of a list";
+            if (sel ? heads[i] != 2 : gi >= head->n_globals)
+                return sel ? "code: a selected global without its GSEL" : "code: global outside its table";
+            const uint32_t kind = sel ? (code[i - 2] >> 16) & 0xffu : st->globals[gi].kind;
+            const uint32_t elem = sel ? code[i - 1] & 0xffffu : st->globals[gi].elem_bytes;
+            const bool     rows = kind == PNX_G_ROWS || kind == PNX_G_TABLE, lists = kind == PNX_G_LIST || kind == PNX_G_ROWS;
+            if ((!rows && kind != PNX_G_ARRAY && kind != PNX_G_LIST) || (text && (!rows || elem == 0 || elem > 256)) ||
+                ((sub == PNX_LM_INS || sub == PNX_LM_DEL) && !lists) || (sub == PNX_LM_FIND && rows && !text))
+                return "code: global of the wrong kind";
+            if (sel && rows && !elem)
+                return "code: a selected global of no size";
+            if (sub != PNX_LM_FIND && !sel && st->globals[gi].shared)
+                return "code: a shared global is written";
+            if (from > head->n_globals)
+                return "code: global outside its table";
+            uint32_t ni, ri;
+            bool     si, so;
+            pnx_lmod_regs(c, rows && !text, !from, &ni, &ri, &si, &so);
+            if (a + (ni > ri ? ni : ri) > word->int_cells || ((si || so) && b >= word->str_cells))
+                return "code: list instruction outside the window";
+        }
         if (op == PNX_TXT || op == PNX_TXTF || op == PNX_TXTW || op == PNX_TXTWF) { // RFC-0046
             uint32_t ni, ri, si, so;
             if (c >= PNX_TXW_COUNT)
@@ -924,6 +955,7 @@ static const char *check_word(const pinax_state *st, uint32_t index, span range,
                 return "code: rows copied between tables of another kind or size";
             if (!sbx && st->globals[bx].shared)
                 return "code: a shared global is written";
+        } else if (op == PNX_LMOD) { // looked at above
         } else if (info.second == PNX_X_GLOBAL) { // a wide form: what its narrow form needs, of the global in x
             switch (op) {
             case PNX_AGETW: case PNX_ASETW: want = PNX_G_ARRAY; break;
@@ -1176,6 +1208,15 @@ static const char *flow_step(const pinax_state *st, pnx_counts counts, span rang
         pnx_text_regs(&pnx_txwords[reg[2] < PNX_TXW_COUNT ? reg[2] : 0], &tx_ni, &tx_ri, &tx_si, &tx_so);
         reads = reads && set_has(now.i, reg[0], tx_ni) && set_has(now.s, reg[1], tx_si);
     }
+    const bool lmod = op == PNX_LMOD;
+    uint32_t   lm_ni = 0, lm_ri = 0;
+    bool       lm_si = false, lm_so = false;
+    if (lmod) {
+        const uint32_t lkind = (x & 0xffffu) == PNX_GSELECTED ? (code[i - 2] >> 16) & 0xffu : st->globals[x & 0xffffu].kind;
+        pnx_lmod_regs(reg[2], !(reg[2] & PNX_LM_TEXT) && (lkind == PNX_G_ROWS || lkind == PNX_G_TABLE), !(x >> 16), &lm_ni, &lm_ri,
+                      &lm_si, &lm_so);
+        reads = reads && set_has(now.i, reg[0], lm_ni) && (!lm_si || set_has(now.s, reg[1], 1));
+    }
     pnx_counts callee = {0};
     uint32_t ibase = reg[0], sbase = reg[1];
     const bool calls = op == PNX_CALL || op == PNX_CALLR, hosts = op == PNX_HCALL || op == PNX_HCALLF;
@@ -1213,6 +1254,10 @@ static const char *flow_step(const pinax_state *st, pnx_counts counts, span rang
     } else if (sheet) {
         set_put(now.i, reg[0], sh_ri);
         if (sh_sr)
+            set_put(now.s, reg[1], 1);
+    } else if (lmod) {
+        set_put(now.i, reg[0], lm_ri);
+        if (lm_so)
             set_put(now.s, reg[1], 1);
     } else if (text) {
         set_put(now.i, reg[0], tx_ri);
@@ -1666,6 +1711,7 @@ static void prove_step(pinax_state *st, span range, uint32_t i, facts *now, fact
         break;
     case PNX_SHEET: case PNX_SHEETF: case PNX_SHEETR: case PNX_SHEETRF: // registers from A change; the sheet may change
     case PNX_TXT: case PNX_TXTF: case PNX_TXTW: case PNX_TXTWF: // the buffer a text word writes may change
+    case PNX_LMOD: // the collection changes, and registers from A
     case PNX_CALL: case PNX_CALLR: case PNX_HCALL: case PNX_HCALLF: // the callee may change any collection
         facts_drop_passed(now);
         facts_drop_from(now, a);
@@ -2655,6 +2701,7 @@ void pnx_compact(pinax_state *st) {
             t->ptn = (pnx_ptn_found){0};
         }
     }
+    st->calls.n = st->fail_n = 0; // code places
     st->fault_ibank = NULL, st->fault_sbank = NULL; // read right after the fault, as an image does not carry them
     st->ptn = (pnx_ptn_found){0};                   // a match's offsets into a global's storage do not survive the move
     give_back(st, mark);
@@ -2679,7 +2726,7 @@ static uint32_t effect_global(const pinax_state *st, uint32_t i) {
     else if (info.c == PNX_K_G)
         g = OP_C(w);
     if (info.second == PNX_X_GLOBAL)
-        g = x;
+        g = (w & 0xffu) == PNX_LMOD ? x & 0xffffu : x;
     else if (info.second == PNX_X_FIELD)
         g = (x & 0xfffu) == PNX_FSELECTED ? PNX_GSELECTED : x & 0xfffu;
     return g;
@@ -2768,7 +2815,15 @@ pinax_err pnx_word_effects(pinax_state *st, uint32_t word, pnx_effects *out) {
             if (g == UINT32_MAX || op == PNX_GSEL)
                 continue;
             const bool writes = pnx_writes_global(op) || op == PNX_TSPAWN || op == PNX_TSPAWNW || op == PNX_TRUNALL ||
-                                (g < st->head->n_globals && st->globals[g].kind == PNX_G_TASKS);
+                                (g < st->head->n_globals && st->globals[g].kind == PNX_G_TASKS) ||
+                                (op == PNX_LMOD && (OP_C(st->code[i]) & PNX_LM_OP) != PNX_LM_FIND);
+            if (op == PNX_LMOD && (OP_C(st->code[i]) & PNX_LM_OP) == PNX_LM_COPY) { // and it reads where it copies from
+                effects |= PINAX_EFFECT_READS_GLOBALS;
+                if (st->code[i + 1] >> 16)
+                    effect_note(out->reads, &out->n_reads, (st->code[i + 1] >> 16) - 1);
+                else
+                    out->chosen_read = true;
+            }
             effects |= writes ? PINAX_EFFECT_WRITES_GLOBALS : PINAX_EFFECT_READS_GLOBALS;
             if (g == PNX_GSELECTED || g == PNX_FSELECTED || g >= st->head->n_globals) {
                 if (writes)
@@ -3304,6 +3359,263 @@ static void fault_locals(pinax_state *st) {
     }
 }
 
+// ---- the calls of a fault, the places a failure passed (RFC-0061) ----------------------------------------------
+// What a fault leaves is only numbers: the place of the fault and the places the calls around it go on at, read from the
+// frames that are there anyway. Names and lines are found when someone asks, or when the run ends.
+
+static void calls_put(pnx_calls *c, uint32_t at) {
+    if (c->n < PNX_CALLS_IN + PNX_CALLS_OUT) {
+        c->at[c->n++] = at;
+        return;
+    }
+    for (uint32_t k = PNX_CALLS_IN; k + 1 < PNX_CALLS_IN + PNX_CALLS_OUT; ++k) // the outermost so far move down
+        c->at[k] = c->at[k + 1];
+    c->at[PNX_CALLS_IN + PNX_CALLS_OUT - 1] = at;
+    ++c->skipped;
+}
+
+// The word the call that goes on at `at` was made of, NONE when the instruction names none (a call through a value).
+static uint32_t called_at(const pinax_state *st, uint32_t at) {
+    return at >= 2 && at <= st->head->n_code && (st->code[at - 2] & 0xffu) == PNX_CALL ? st->code[at - 1] : UINT32_MAX;
+}
+
+// The word that runs at `depth` of a run, told by the call that began it; `nest` is the innermost word a host runs there.
+static uint32_t word_at_depth(const pinax_state *st, const pnx_task *t, const pnx_frame *ctrl, uint32_t depth,
+                              const struct pnx_nest *nest) {
+    uint32_t word = UINT32_MAX;
+    if (nest && nest->task == t && nest->depth == depth)
+        word = nest->word;
+    else if (depth)
+        word = called_at(st, ctrl[depth - 1].pc);
+    else if (!t)
+        word = st->top_word;
+    return word < PNX_CALLS_NONE ? word : PNX_CALLS_NONE;
+}
+
+static void calls_of(const pinax_state *st, pnx_calls *out, const pnx_task *t, const pnx_frame *ctrl, uint32_t depth,
+                     const struct pnx_nest **nest) {
+    for (;;) {
+        for (; *nest && (*nest)->task == t && (*nest)->depth == depth; *nest = (*nest)->outer)
+            calls_put(out, word_at_depth(st, t, ctrl, depth, (*nest)->outer) | PNX_CALLS_HOST); // it called the host function
+        if (!depth)
+            return;
+        calls_put(out, ctrl[--depth].pc);
+    }
+}
+
+// The calls of the run that stands at `first` (a place, or a word and PNX_CALLS_HOST).
+static void calls_read(const pinax_state *st, pnx_calls *out, uint32_t first, uint32_t depth) {
+    const struct pnx_nest *nest = st->nests;
+    out->n = out->skipped = 0;
+    out->top = st->top_word;
+    calls_put(out, first);
+    calls_of(st, out, st->task, st->ctrl, depth, &nest);
+    for (const pnx_task *t = st->task; t; t = t->parent) { // who resumed it, and what called that
+        const pnx_context *c = t->parent ? &t->parent->ctx : &st->main;
+        calls_put(out, (c->pc + (c->resume_dst == UINT32_MAX)) | PNX_CALLS_TASK); // run_all goes on at itself
+        calls_of(st, out, t->parent, c->ctrl, c->depth, &nest);
+    }
+}
+
+void pnx_calls_note(pinax_state *st, uint32_t at, uint32_t depth) {
+    calls_read(st, &st->calls, at, depth);
+    st->calls_text.kept = false;
+}
+
+typedef struct call_seen {
+    pinax_str module, word;
+    uint32_t  line, kind, skipped;
+} call_seen;
+
+static uint32_t line_of_pc(const pinax_state *st, uint32_t pc) { // the records are in the order of the code
+    uint32_t lo = 0, hi = st->head->n_lines;
+    while (lo < hi) {
+        const uint32_t mid = lo + (hi - lo) / 2;
+        pnx_linerec    rec;
+        __builtin_memcpy(&rec, st->lines + (size_t)mid * sizeof rec, sizeof rec);
+        if (rec.pc > pc)
+            hi = mid;
+        else
+            lo = mid + 1;
+    }
+    pnx_linerec rec = {0};
+    if (lo)
+        __builtin_memcpy(&rec, st->lines + (size_t)(lo - 1) * sizeof rec, sizeof rec);
+    return rec.line;
+}
+
+static call_seen call_at(const pinax_state *st, uint32_t word, uint32_t line, uint32_t kind) {
+    call_seen c = {{(const unsigned char *)"", 0}, {(const unsigned char *)"", 0}, line, kind, 0};
+    if (word < st->head->n_words) {
+        const char *name = st->words[word].name;
+        c.module = pnx_module_name(st, st->words[word].module);
+        c.word = (pinax_str){(const unsigned char *)name, __builtin_strlen(name)};
+        if (text_equal(name, PNX_LOAD_WORD) && kind != PINAX_FRAME_TASK) { // outside definitions, a line of a session
+            c.kind = PINAX_FRAME_TOP;
+            c.word = (pinax_str){(const unsigned char *)"", 0};
+        }
+    }
+    return c;
+}
+
+// A word that may have given its frame to another by a tail call: which one runs in it cannot be told without a place.
+static bool has_tail_call(const pinax_state *st, uint32_t word) {
+    if (word >= st->head->n_words)
+        return false;
+    const pnx_wordrec *rec = &st->words[word];
+    for (uint32_t k = rec->entry; k < rec->entry + rec->length && k < st->head->n_code;
+         k += pnx_ops_info[st->code[k] & 0xffu].second ? 2u : 1u)
+        if ((st->code[k] & 0xffu) == PNX_TCALL)
+            return true;
+    return false;
+}
+
+// Frame `index` of the places; false past the last.
+static bool call_frame(const pinax_state *st, const uint32_t *at, uint32_t n, uint32_t gap_at, uint32_t skipped, bool calls, uint32_t top,
+                       uint32_t index, call_seen *out) {
+    uint32_t seen = 0, inner = UINT32_MAX;
+    for (uint32_t k = 0; k < n; ++k) {
+        const bool     task = (at[k] & PNX_CALLS_TASK) != 0;
+        const uint32_t place = at[k] & ~PNX_CALLS_TASK;
+        if (skipped && k == gap_at) {
+            if (seen++ == index) {
+                *out = (call_seen){{(const unsigned char *)"", 0}, {(const unsigned char *)"", 0}, 0, PINAX_FRAME_SKIPPED, skipped};
+                return true;
+            }
+            inner = UINT32_MAX;
+        }
+        if (calls && k && !task && !(at[k] & PNX_CALLS_HOST) && inner != UINT32_MAX) { // the frame before was called from here, or by a tail call since
+            const uint32_t called = called_at(st, place);
+            if (called != UINT32_MAX && called != inner && seen++ == index) {
+                *out = call_at(st, called, 0, PINAX_FRAME_TAIL);
+                return true;
+            }
+        }
+        if (!task && (at[k] & PNX_CALLS_HOST) != 0) {
+            const uint32_t host_word = at[k] & PNX_CALLS_NONE;
+            if (seen++ == index) {
+                *out = call_at(st, host_word, 0, has_tail_call(st, host_word) ? PINAX_FRAME_TAIL : PINAX_FRAME_CALL);
+                return true;
+            }
+            inner = host_word < st->head->n_words && !has_tail_call(st, host_word) ? host_word : UINT32_MAX;
+            continue;
+        }
+        const uint32_t word = place ? word_of_pc(st, place - 1) : UINT32_MAX;
+        if (seen++ == index) {
+            *out = call_at(st, word, place ? line_of_pc(st, place - 1) : 0, task ? PINAX_FRAME_TASK : PINAX_FRAME_CALL);
+            return true;
+        }
+        inner = word;
+    }
+    if (calls && n && inner != UINT32_MAX && top < st->head->n_words && inner != top && seen == index) { // the run's own word called it so
+        *out = call_at(st, top, 0, PINAX_FRAME_TAIL);
+        return true;
+    }
+    return false;
+}
+
+// The places the last failure passed, in their order.
+static uint32_t fail_places(const pinax_state *st, uint32_t at[PNX_FAIL_KEPT], uint32_t *skipped) {
+    enum { HALF = PNX_FAIL_KEPT / 2 };
+    const uint32_t n = st->fail_n;
+    *skipped = n > PNX_FAIL_KEPT ? n - PNX_FAIL_KEPT : 0;
+    const uint32_t kept = n > PNX_FAIL_KEPT ? PNX_FAIL_KEPT : n;
+    for (uint32_t k = 0; k < kept; ++k) {
+        const uint32_t number = k < HALF || n <= PNX_FAIL_KEPT ? k : n - PNX_FAIL_KEPT + k;
+        at[k] = st->fail_at[number < HALF ? number : HALF + number % HALF];
+    }
+    return kept;
+}
+
+static bool live_frame(const pinax_state *st, uint32_t which, uint32_t index, call_seen *out) {
+    if (which == PINAX_TRACE_FAULT)
+        return call_frame(st, st->calls.at, st->calls.n, PNX_CALLS_IN, st->calls.skipped, true, st->calls.top, index, out);
+#if defined(PINAX_NO_FAILURE_TRACE)
+    return false;
+#endif
+    uint32_t       at[PNX_FAIL_KEPT], skipped;
+    const uint32_t n = fail_places(st, at, &skipped);
+    return call_frame(st, at, n, PNX_FAIL_KEPT / 2, skipped, false, 0, index, out);
+}
+
+static uint16_t calls_text(pinax_state *st, pinax_str text) { // in the pool, once; place 0 is the empty text
+    char *const pool = st->calls_text.pool;
+    for (uint32_t at = 0; at < st->calls_text.used; at += (uint32_t)__builtin_strlen(pool + at) + 1)
+        if (__builtin_strlen(pool + at) == text.len && __builtin_memcmp(pool + at, text.ptr, text.len) == 0)
+            return (uint16_t)at;
+    if (text.len + 1 > sizeof st->calls_text.pool - st->calls_text.used)
+        return 0;
+    const uint16_t at = st->calls_text.used;
+    __builtin_memcpy(pool + at, text.ptr, text.len);
+    pool[at + text.len] = 0;
+    st->calls_text.used = (uint16_t)(at + text.len + 1);
+    return at;
+}
+
+// What the frames say, kept as text at the end of a run: the code they are of may be gone after a load that is undone.
+static void calls_keep(pinax_state *st) {
+    const uint32_t most = sizeof st->calls_text.frames / sizeof st->calls_text.frames[0];
+    uint32_t       n = 0;
+    call_seen      c;
+    st->calls_text.pool[0] = 0;
+    st->calls_text.used = 1;
+    st->calls_text.skipped = st->calls.skipped;
+    st->calls_text.fail_skipped = st->fail_n > PNX_FAIL_KEPT ? st->fail_n - PNX_FAIL_KEPT : 0;
+    for (uint32_t which = PINAX_TRACE_FAULT; which <= PINAX_TRACE_FAILURE; ++which) {
+        const uint32_t from = n;
+        for (uint32_t k = 0; n < most && live_frame(st, which, k, &c); ++k, ++n) {
+            st->calls_text.frames[n].module = calls_text(st, c.module);
+            st->calls_text.frames[n].word = calls_text(st, c.word);
+            st->calls_text.frames[n].line = (c.line & 0x1fffffffu) | c.kind << 29;
+        }
+        *(which == PINAX_TRACE_FAULT ? &st->calls_text.n_fault : &st->calls_text.n_failure) = (uint16_t)(n - from);
+    }
+    st->calls_text.kept = st->calls_text.fail_kept = true;
+}
+
+// Where a run stands: suspended, or inside the host function it called (which the frames around it tell; the line of the
+// innermost is not known, since a host call writes no place).
+static bool now_frame(const pinax_state *st, uint32_t index, call_seen *out) {
+    pnx_calls now;
+    if (st->suspended && !st->host_cur)
+        calls_read(st, &now, st->pc + !st->waiting, st->depth); // at the CHECK it stopped before; past the host call it waits for
+    else if (st->callback == PNX_CB_HOST && st->host_cur)
+        calls_read(st, &now, word_at_depth(st, st->task, st->ctrl, st->depth, st->nests) | PNX_CALLS_HOST, st->depth);
+    else
+        return false;
+    return call_frame(st, now.at, now.n, PNX_CALLS_IN, now.skipped, true, now.top, index, out);
+}
+
+pinax_err pinax_trace_frame(const pinax_state *state, uint32_t which, uint32_t index, pinax_frame *out) {
+    if (!PNX_CB_ALLOWS_OR_NULL(state, PNX_CB_READERS))
+        return pnx_refused_in_callback(state);
+    if (!state || !out || out->struct_size != sizeof *out || which > PINAX_TRACE_NOW)
+        return PINAX_ERR_ARGUMENT;
+    call_seen c = {0};
+    bool      found;
+    if (which == PINAX_TRACE_NOW) {
+        found = state->head && now_frame(state, index, &c);
+    } else if (which == PINAX_TRACE_FAULT ? state->calls_text.kept : state->calls_text.fail_kept) {
+        const uint32_t n = which == PINAX_TRACE_FAULT ? state->calls_text.n_fault : state->calls_text.n_failure;
+        found = index < n;
+        if (found) {
+            const uint32_t k = which == PINAX_TRACE_FAULT ? index : state->calls_text.n_fault + index;
+            const char    *module = state->calls_text.pool + state->calls_text.frames[k].module;
+            const char    *word = state->calls_text.pool + state->calls_text.frames[k].word;
+            c = (call_seen){{(const unsigned char *)module, __builtin_strlen(module)}, {(const unsigned char *)word, __builtin_strlen(word)},
+                            state->calls_text.frames[k].line & 0x1fffffffu, state->calls_text.frames[k].line >> 29, 0};
+            if (c.kind == PINAX_FRAME_SKIPPED)
+                c.skipped = which == PINAX_TRACE_FAULT ? state->calls_text.skipped : state->calls_text.fail_skipped;
+        }
+    } else {
+        found = state->head && live_frame(state, which, index, &c);
+    }
+    if (!found)
+        return PINAX_ERR_NOT_FOUND;
+    *out = (pinax_frame){sizeof *out, c.module, c.word, c.line, c.kind, c.skipped, 0};
+    return PINAX_OK;
+}
+
 // A TRACE instruction at code word `pc - 1`: the locals of the word are copied as at a fault (the
 // host reads them with pinax_fault_local) and the host is told the line and the word.
 int pnx_trace_note(pinax_state *st, uint32_t pc, uint32_t ibase, uint32_t sbase, uint32_t line) {
@@ -3336,6 +3648,7 @@ void pnx_note_task_fault(pinax_state *st, pinax_err err) {
     __builtin_memcpy(st->task_where, st->where, sizeof st->task_where);
     __builtin_memcpy(st->where, kept, sizeof kept); // the run's own fault text is not this
     fault_locals(st);
+    calls_keep(st);
     ++st->task_faults;
     st->task_fault_kept = true;
     if (st->on_task_fault) {
@@ -3343,6 +3656,7 @@ void pnx_note_task_fault(pinax_state *st, pinax_err err) {
                                         {(const unsigned char *)st->task_where, __builtin_strlen(st->task_where)}};
         PNX_CALL_OUT(st, PNX_CB_TASK_FAULT, st->on_task_fault(st->on_task_fault_user, st, &fault));
     }
+    st->calls_text.fail_kept = false; // the run goes on
 }
 
 pinax_err pinax_capacity(pinax_state *st, const char *name, uint32_t value) {
@@ -3392,13 +3706,17 @@ uint64_t pinax_task_faults(const pinax_state *st, pinax_str *last) {
 
 
 static pinax_err deliver(pinax_state *st, pinax_err err, const pinax_args *results) {
-    if (err == PINAX_OK && !st->task_fault_kept)
+    if (err == PINAX_OK && !st->task_fault_kept) {
         st->fault_n = 0;
+        st->calls.n = 0;
+        st->calls_text.kept = false;
+    }
     if (err != PINAX_SUSPENDED && err != PINAX_WAITING)
         st->task_fault_kept = false;
     if (err != PINAX_OK) {
         if (err != PINAX_SUSPENDED && err != PINAX_WAITING) {
             fault_locals(st);
+            calls_keep(st);
             fault_place(st, err);
             st->error_text = st->where;
             handles_close(st, st->run_serial); // what this run opened and still holds
@@ -3469,7 +3787,9 @@ static pinax_err run_nested(pinax_state *st, pinax_word word, const pinax_args *
     const uint32_t depth = st->depth;
     const pinax_err outer_fail = st->fail;
     const bool ends_task = st->ends_task;
-    const uint32_t region_floor = st->region_floor;
+    const uint32_t region_floor = st->region_floor, serial = st->fail_serial;
+    const struct pnx_nest nest = {st->nests, task, depth, word};
+    st->nests = &nest;
     st->ends_task = false; // this word returns to the host word, whatever runs around it
     st->region_floor = st->region_used; // nor does it cut the region below its arguments
     st->pc = rec->entry;
@@ -3480,6 +3800,7 @@ static pinax_err run_nested(pinax_state *st, pinax_word word, const pinax_args *
     ++st->nest;
     pinax_err err = pnx_run_code(st);
     --st->nest;
+    st->nests = nest.outer;
     st->host_cur = host; // the host words that word called have come and gone
     st->host_ia = host_ia;
     st->host_sa = host_sa;
@@ -3497,6 +3818,8 @@ static pinax_err run_nested(pinax_state *st, pinax_word word, const pinax_args *
     st->depth_floor = floor;
     st->depth = depth;
     st->fail = outer_fail;
+    if (st->fail_serial != serial) // a failure of that word is not the one around it
+        PNX_FAIL_BEGINS(st);
     st->ends_task = ends_task;
     if (err != PINAX_OK)
         return err;
@@ -3581,6 +3904,8 @@ pinax_err pinax_run(pinax_state *st, pinax_word word, const pinax_args *args) {
     st->counted = st->budget || st->turn_limits;
     st->charge = 0;
     st->fail = PINAX_ERR_FAILED;
+    PNX_FAIL_BEGINS(st);
+    st->calls_text.fail_kept = false;
     return deliver(st, pnx_run_code(st), args);
 }
 
@@ -3610,6 +3935,7 @@ pinax_err pinax_resume(pinax_state *st, const pinax_args *results) {
         st->fault_ibase = st->int_base;
         st->fault_sbase = st->str_base;
         pnx_fault_banks(st);
+        pnx_calls_note(st, st->pc, st->depth);
         if (st->task)
             pnx_tasks_abort(st);
     } else {
@@ -3647,6 +3973,8 @@ pinax_err pinax_abort(pinax_state *st) {
     pnx_tasks_abort(st); // back to the main run; every task is freed, every token forgotten
     handles_close(st, st->run_serial);
     st->fault_n = 0;
+    st->calls.n = st->fail_n = 0;
+    st->calls_text.kept = st->calls_text.fail_kept = false;
     if (st->loading) { // a load whose code ran out of budget: undone, as a failed load is
         st->loading = false;
         st->eval_pending = false;
@@ -4050,9 +4378,10 @@ pinax_err pinax_complete(pinax_state *st, pinax_token token, pinax_err outcome, 
         st->main_wait.token = 0;
         if (outcome == PINAX_OK)
             st->pc += w.fails ? 1u : 0u; // past the failure word
-        else if (w.fails && outcome >= PINAX_ERR_FAILED)
+        else if (w.fails && outcome >= PINAX_ERR_FAILED) {
+            PNX_FAIL_BEGINS(st);
             st->fail = outcome;
-        else
+        } else
             st->main_fault = outcome >= PINAX_ERR_FAILED ? outcome : PINAX_ERR_STATE;
         return PINAX_OK;
     }
@@ -4812,6 +5141,9 @@ pinax_err pinax_image_open(pinax_mem block, pinax_str image, const pinax_config 
     }
     st->host_cur = NULL, st->host_ia = NULL, st->host_sa = NULL;
     st->fault_ibank = NULL, st->fault_sbank = NULL;
+    st->calls.n = st->fail_n = 0;
+    st->calls_text.kept = st->calls_text.fail_kept = false;
+    st->nests = NULL;
     __builtin_memset(&st->before_load, 0, sizeof st->before_load);
     st->resolve = NULL, st->resolve_user = NULL;
     st->typed_resolve = NULL, st->typed_user = NULL; // given again; typed_only stays: no untyped fallback (D0116 (15))

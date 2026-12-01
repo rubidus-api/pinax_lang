@@ -212,6 +212,7 @@ size_t pnx_export_c(const pinax_state *st, const char *name, char *buffer, size_
             go_to(&o, after + 1);
             put(&o, " if (r != PNX_R_FAILED) ");
             on_fault(&o, after);
+            put(&o, " PNX_FAIL_BEGINS(st);");
             break;
         }
         case K_RUNJ:
@@ -312,7 +313,7 @@ size_t pnx_export_c(const pinax_state *st, const char *name, char *buffer, size_
             "    PNX_STEP_OUT(pnx_leave_native);\n"
             "    goto go;\n"
             "fault: // or a task of an `apart` set ends alone, and this is entered again where the run stands\n"
-            "    return pnx_exec_fault(st, (pinax_err)r, next, ibase, sbase, R, floor, left, count);\n"
+            "    return pnx_exec_fault(st, (pinax_err)r, next, ibase, sbase, depth, R, floor, left, count);\n"
             "suspend: // or a task's turn ran out, and it faults\n"
             "    return pnx_exec_out(st, at, ibase, sbase, depth, count);\n"
             "}\n#undef PNX_STEP_OUT\n\n");

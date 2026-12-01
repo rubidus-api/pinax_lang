@@ -1,0 +1,24 @@
+rem run
+use io .
+use arr .
+list xs int 6
+array top int 2
+def show do
+  xs do to v args v ";" . cat io.print end each
+  "" io.println
+end
+def main or fail do
+  1 4 range do to i i 10 mul 0 xs arr.insert_at or_fail end each
+  show
+  xs arr.reverse
+  15 xs arr.search to found to at
+  args "15 belongs at " at ", there already: " found . cat io.println
+  15 at xs arr.insert_at or_fail
+  show
+  1 xs arr.remove_at to gone
+  args "taken out: " gone . cat io.println
+  0 1 2 top xs arr.copy or_fail
+  top do to v args v ";" . cat io.print end each
+  "" io.println
+end
+main or_else err_text io.println end

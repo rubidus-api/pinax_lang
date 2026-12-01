@@ -1,0 +1,12 @@
+rem run
+use io .
+use str .
+use calls .
+def port s str gives int or fail do
+  s str.to_int or_fail
+end
+def address s str gives int or fail do
+  s port or_fail
+  1 add
+end
+"80x" address or_else drop calls.failure io.println 0 end drop

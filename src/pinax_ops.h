@@ -175,6 +175,7 @@ PNX_INLINE int pnx_tail_word(pinax_state *st, const pnx_wordrec *callee, uint32_
     X(RUNF, STODEC) \
     X(RUN, SORT) \
     X(RUN2, SORTBY) \
+    X(RUN2, LMOD) \
     X(RUN, GLEN) \
     X(RUN, GCLEAR) \
     X(RUN, GCAP) \
@@ -876,7 +877,11 @@ PNX_OP(SGETS) {
 }
 // ---- failures and strings built in the region ---------------------------------------------
 
-PNX_OP(GETFAIL) { R[OP_A(w)] = st->fail; return PNX_R_OK; }
+// A field of 1: with the number of the failure above it, for the FAILR after the defers (RFC-0061).
+PNX_OP(GETFAIL) {
+    R[OP_A(w)] = OP_BX(w) ? (int64_t)((uint64_t)(st->fail_serial & 0x7fffffffu) << 32 | (uint32_t)st->fail) : st->fail;
+    return PNX_R_OK;
+}
 
 PNX_OP(RMARK) {
     S[OP_A(w)] = (pnx_scell){PNX_SEG_REGION, 0, st->region_used};
@@ -2774,7 +2779,11 @@ PNX_OP(RCUT) {
 }
 PNX_OP(RFREE) { R[OP_A(w)] = st->region_len - st->region_used; return PNX_R_OK; }
 
-PNX_OP(SETFAIL) { st->fail = (pinax_err)OP_BX(w); return PNX_R_OK; }
+PNX_OP(SETFAIL) {
+    st->fail = (pinax_err)OP_BX(w);
+    PNX_FAIL_BEGINS(st);
+    return PNX_R_OK;
+}
 
 // ---- the other integer words --------------------------------------------------------------
 
@@ -3383,5 +3392,7 @@ PNX_OP(SORTBY) {
     const pnx_sortkey k = {t->ptr, t->elem_bytes, (x >> 12) & 0xfffu, x >> 24, OP_A(w)};
     return pnx_sort_items(&k, g->ptr, work, n, 8);
 }
+
+PNX_OP(LMOD) { return pnx_list_mod(st, R, S, w, x); }
 
 #endif // PINAX_OPS_H

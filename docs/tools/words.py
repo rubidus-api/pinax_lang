@@ -15,7 +15,7 @@ import glob, json, os, re, sys
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
 CLAUSES = os.path.join(ROOT, "docs", "spec", "md-en")
 OUT = os.path.join(ROOT, "src", "wasm", "words.mjs")
-PAGE_MODULES = {"", "str", "fmt", "hash", "encode", "bytes", "ptn", "rex", "json", "csv", "sheet", "toml", "md", "args", "f", "io", "math", "date", "utf8", "rng", "txt"}
+PAGE_MODULES = {"", "arr", "calls", "str", "fmt", "hash", "encode", "bytes", "ptn", "rex", "json", "csv", "sheet", "toml", "md", "args", "f", "io", "math", "date", "utf8", "rng", "txt"}
 MODULE_HEAD = re.compile(r"^## \d+\.\d+ ([a-z_0-9]+) \u2014 (.+?)\s*$", re.M)
 
 

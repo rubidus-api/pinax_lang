@@ -402,6 +402,8 @@ enum {
     X(TXTWF, 0x69, PNX_K_I, PNX_K_S, PNX_K_IMM, PNX_F_ABC, PNX_X_GLOBAL, 1, "---") \
     /* a line of a word begins, in code loaded while pinax_set_trace() was set: the host is told (Bx: the line) */ \
     X(TRACE, 0x6a, PNX_K_NONE, PNX_K_NONE, PNX_K_NONE, PNX_F_IMM, PNX_X_NONE, 0, "---") \
+    /* the module arr (RFC-0060): A the first int register, B a str register, C the operation and what the cells are */ \
+    X(LMOD, 0x6b, PNX_K_I, PNX_K_S, PNX_K_IMM, PNX_F_ABC, PNX_X_GLOBAL, 0, "---") \
     X(BARRIER, 0xfd, PNX_K_NONE, PNX_K_NONE, PNX_K_NONE, PNX_F_ABC, PNX_X_NONE, 0, "---")
 
 enum {
@@ -459,6 +461,15 @@ enum { PNX_FU_NEG, PNX_FU_ABS, PNX_FU_FROM_INT, PNX_FU_TO_INT, PNX_FU_IS_NAN, PN
 // The flags of SORT and SORTBY (their A): from the largest down, compared as u64, compared as
 // str(N) (the cells of SORT, the field of SORTBY), in the byte order of SCMP.
 // PNX_SORT_FLOAT: the 64 bits are a binary64, in the one total order of D0113 (-0.0 below +0.0, every NaN last)
+// LMOD: the low bits of C are the operation, PNX_LM_TEXT says str(N) cells, PNX_LM_U64 and PNX_LM_FLOAT how FIND compares.
+// The second word is the collection in its low half (PNX_GSELECTED: the one a GSEL chose) and, of COPY, the source plus one
+// in the other (0: its number is in R[A + 3]). Indexes out of range are the fault RANGE. R from A, S[B]:
+//   INS   value, place: R[A + 1] = 1, or 0 when full; text: S[B], place; records: place gives the new row in R[A]
+//   DEL   place: the value taken out in R[A] or S[B] (none for records)
+//   REV   -        COPY  to, from, n: R[A + 1] = 1, or 0 when the list is too small
+//   FIND  value: R[A] the first cell not below it, R[A + 1] whether it is equal
+enum { PNX_LM_INS, PNX_LM_DEL, PNX_LM_REV, PNX_LM_COPY, PNX_LM_FIND, PNX_LM_COUNT,
+       PNX_LM_OP = 7, PNX_LM_TEXT = 8, PNX_LM_U64 = 16, PNX_LM_FLOAT = 32 };
 enum { PNX_SORT_DESC = 1, PNX_SORT_U64 = 2, PNX_SORT_STR = 4, PNX_SORT_ROWS = 8, PNX_SORT_FLOAT = 16, PNX_SORT_FLAGS = 31 };
 
 // What SHASH computes (its C) and what BENC writes (its B).
@@ -501,7 +512,7 @@ enum {
 // records, integer constants, string constant records, code, string bytes, line records, local
 // records, the names of declared failure codes; in this order, native byte order.
 #define PNX_MAGIC "PNXB"
-#define PNX_CONTAINER_VERSION 7 // 7: the names of the modules; 6: a procedure value is the number of the word plus one, 0 being none (RFC-0055); 5 holds the number itself
+#define PNX_CONTAINER_VERSION 8 // 8: LMOD, %b and %f of ptn; 7: the names of the modules; 6: a procedure value is the number of the word plus one, 0 being none (RFC-0055); 5 holds the number itself
 #define PNX_WORD_TAKES_NAME 1 // pnx_wordrec.reserved: see redefine_old in pnx_head
 #define PNX_ORDER_MARK 0x0102
 #define PNX_ERR_DECLARED PINAX_ERR_PROGRAM // the first failure code a program declares (RFC-0037; pinax.h)

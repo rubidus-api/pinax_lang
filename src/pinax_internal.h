@@ -9,6 +9,24 @@
 
 #include <stdbool.h>
 
+#define PNX_CALLS_IN  24 // of the calls of a fault: the innermost kept, the outermost kept (RFC-0061)
+#define PNX_CALLS_OUT 8
+#define PNX_CALLS_TASK 0x80000000u
+#define PNX_CALLS_HOST 0x40000000u // a word that called a host function: its number, no place (PNX_CALLS_NONE: not known)
+#define PNX_CALLS_NONE 0x3fffffffu
+#define PNX_FAIL_KEPT 32
+// A failure begins (nothing passed it on yet), and goes back from code place `at` to the caller.
+#if defined(PINAX_NO_FAILURE_TRACE)
+#define PNX_FAIL_BEGINS(st) ((void)0)
+#define PNX_FAIL_PASSES(st, at) ((void)0)
+#else
+#define PNX_FAIL_BEGINS(st) ((void)((st)->fail_n = 0, ++(st)->fail_serial))
+#define PNX_FAIL_PASSES(st, at)                                                                              \
+    do {                                                                                                     \
+        const uint32_t fail_k_ = (st)->fail_n++;                                                              \
+        (st)->fail_at[fail_k_ < PNX_FAIL_KEPT / 2 ? fail_k_ : PNX_FAIL_KEPT / 2 + fail_k_ % (PNX_FAIL_KEPT / 2)] = (at); \
+    } while (0)
+#endif
 #define PNX_DEFAULT_HOSTS 96 // pinax_config.host_slots 0
 #define PNX_MAX_STORES 8     // pinax_store
 // Register slots a task gets for every level of its call depth.
@@ -360,6 +378,16 @@ enum { PNX_CB_NONE, PNX_CB_HOST, PNX_CB_BARRIER, PNX_CB_TRACE, PNX_CB_TASK_FAULT
 // The answer to a call a callback may not make: PINAX_ERR_STATE, the error text naming the callback.
 pinax_err pnx_refused_in_callback(const pinax_state *st);
 
+typedef struct pnx_calls {
+    uint32_t at[PNX_CALLS_IN + PNX_CALLS_OUT]; // the place past the instruction; PNX_CALLS_TASK: where a task was resumed
+    uint32_t n, skipped, top; // the word the run was of
+} pnx_calls;
+struct pnx_nest {
+    const struct pnx_nest *outer;
+    const struct pnx_task *task; // and the depth the word was run at: there it stands on the word that called the host function
+    uint32_t depth, word;
+};
+
 typedef struct pnx_host {
     char          module[16];
     char          name[32];
@@ -607,6 +635,22 @@ struct pinax_state {
     } fault_locals[16];
     uint32_t fault_n, fault_used;
     uint8_t  fault_pool[1024];
+    // RFC-0061: the calls of the last fault as code places (pnx_calls_note), and the places the last failure passed,
+    // the first 16 and then the last 16. calls_text is what they were when a run ended (the load may be undone then).
+    pnx_calls calls;
+    const struct pnx_nest *nests; // the words host functions run now, the innermost first (on the C stack)
+    uint32_t fail_serial; // counts the failures that began: a failure is passed on only while it is the last one
+    uint32_t fail_n, fail_at[PNX_FAIL_KEPT];
+    struct {
+        struct {
+            uint16_t module, word; // in the pool, each ended by a zero
+            uint32_t line;         // kind in the top 3 bits
+        } frames[2 * (PNX_CALLS_IN + PNX_CALLS_OUT) + PNX_FAIL_KEPT + 2];
+        uint16_t n_fault, n_failure, used;
+        bool     kept, fail_kept; // the calls, the places of the failure: as text here, else as code places
+        uint32_t skipped, fail_skipped;
+        char     pool[1024];
+    } calls_text;
     uint32_t depth_floor;          // the depth at which the running word returns to the host
     // tasks: the one running (NULL: the main run), and where the main run stands meanwhile
     pnx_task   *task;
@@ -754,7 +798,21 @@ pinax_err pnx_leave_native(pinax_state *st);
 size_t pnx_export_c(const pinax_state *st, const char *name, char *out, size_t cap);
 // A fault in a task of an `apart` set (RFC-0029 P-L1): noted (pnx_note_task_fault), the task ended, the
 // state left in the context of whoever resumed it. False when the fault ends the run as before.
-bool pnx_fault_apart(pinax_state *st, pinax_err result, uint32_t at, uint32_t ibase, uint32_t sbase);
+bool pnx_fault_apart(pinax_state *st, pinax_err result, uint32_t at, uint32_t ibase, uint32_t sbase, uint32_t depth);
+int pnx_list_mod(pinax_state *st, int64_t *R, pnx_scell *S, uint32_t w, uint32_t x); // LMOD (RFC-0060)
+// What LMOD reads and writes: int registers from A, the str register of B.
+static inline void pnx_lmod_regs(uint32_t c, bool records, bool from_reg, uint32_t *ni, uint32_t *ri, bool *si, bool *so) {
+    const bool text = (c & PNX_LM_TEXT) != 0;
+    *ni = *ri = 0, *si = *so = false;
+    switch (c & PNX_LM_OP) {
+    case PNX_LM_INS: *ni = text || records ? 1 : 2, *ri = 2, *si = text; break;
+    case PNX_LM_DEL: *ni = 1, *ri = text || records ? 0 : 1, *so = text; break;
+    case PNX_LM_COPY: *ni = from_reg ? 4 : 3, *ri = 2; break;
+    case PNX_LM_FIND: *ni = text ? 0 : 1, *ri = 2, *si = text; break;
+    default: break;
+    }
+}
+void pnx_calls_note(pinax_state *st, uint32_t at, uint32_t depth); // the calls of a fault, before its tasks are gone (RFC-0061)
 void pnx_note_task_fault(pinax_state *st, pinax_err err);
 // The run's `left` ran out at a CHECK (RFC-0029 P-L3): true when it was a task's turn that ran out, and
 // the task faults with cancelled; otherwise the budget ran out, each task with a turn limit keeps what is
@@ -764,7 +822,7 @@ bool     pnx_turn_out(pinax_state *st);
 // Exported code's two ways out (RFC-0028, RFC-0029): at a fault, and where `left` ran out. Each gives
 // PNX_STEP_ON when the run goes on from where the state says (a task of an `apart` set ended alone):
 // pnx_run_code then enters the exported code again. So that code never reloads `left` itself.
-pinax_err pnx_exec_fault(pinax_state *st, pinax_err result, uint32_t at, uint32_t ibase, uint32_t sbase,
+pinax_err pnx_exec_fault(pinax_state *st, pinax_err result, uint32_t at, uint32_t ibase, uint32_t sbase, uint32_t depth,
                          const int64_t *R, uint32_t floor, uint64_t left, uint64_t count);
 // pnx_exec_out takes six arguments, as pnx_exec_suspend does, and the depth floor from the state (where
 // exported code keeps it right): two more arguments, or storing them first, cost the hot loop of exported
@@ -775,7 +833,7 @@ pinax_err pnx_exec_out(pinax_state *st, uint32_t at, uint32_t ibase, uint32_t sb
 pinax_err pnx_step_host(pinax_state *st);
 uint64_t pnx_turns_again(pinax_state *st, uint64_t left);
 // The two ways out of a run that pnx_execute, pnx_step and exported code share (pinax_vm.c).
-pinax_err pnx_exec_end(pinax_state *st, pinax_err result, uint32_t at, uint32_t ibase, uint32_t sbase,
+pinax_err pnx_exec_end(pinax_state *st, pinax_err result, uint32_t at, uint32_t ibase, uint32_t sbase, uint32_t depth,
                        const int64_t *R, uint32_t floor, uint64_t left, uint64_t count);
 pinax_err pnx_exec_suspend(pinax_state *st, uint32_t at, uint32_t ibase, uint32_t sbase, uint32_t depth,
                            uint64_t count);

@@ -269,6 +269,11 @@ export const WORDS = [
   ["f", "round", "(a float gives float)", "the nearest integer, halfway away from zero (2.5e0 gives 3.0, -2.5e0 gives -3.0)"],
   ["f", "min", "(a float, b float gives float)", "the smaller, the larger; a NaN when either is a NaN; -0.0 is below +0.0"],
   ["f", "max", "(a float, b float gives float)", "the smaller, the larger; a NaN when either is a NaN; -0.0 is below +0.0"],
+  ["arr", "insert_at", "(v T, i int, xs list T or fail)", "puts v at place i, 0 to the length; the cells from there move up by one. err.full when the list is full; a text longer than its str N is err.range"],
+  ["arr", "remove_at", "(i int, xs list T gives v T)", "takes the cell at i out; the cells after it move down by one"],
+  ["arr", "reverse", "(xs)", "turns the order of the cells round"],
+  ["arr", "copy", "(to int, from int, n int, dst, src or fail)", "writes n cells of src from place from over those of dst from place to, 0 to the length; a list grows when they reach past its end, with err.full past its capacity. dst and src may be the same"],
+  ["arr", "search", "(v T, xs gives i int, found bool)", "in cells from the smallest up, as sort leaves them (15.3): the first place whose cell is not below v, the length when there is none, and whether that cell equals v"],
   ["io", "print", "(s str)", "writes to standard output; println adds a line break (LF)"],
   ["io", "println", "(s str)", "writes to standard output; println adds a line break (LF)"],
   ["io", "eprint", "(s str)", "writes to standard error"],
@@ -317,6 +322,8 @@ export const WORDS = [
   ["txt", "oct", "(n int gives s str)", "octal digits; a negative number is its 64 bits, as in fmt.hex"],
   ["txt", "sci", "(x float, digits int gives s str)", "x with one digit before the point and digits after it, and an exponent as in 7.7 (8)"],
   ["txt", "fixed", "(x float, digits int gives s str)", "x with digits digits after the point, as fmt.fixed, which takes a constant"],
+  ["calls", "failure", "(gives s str)", "the places the last failure passed, where it began first, one a line"],
+  ["calls", "now", "(gives s str)", "the calls that led here, the innermost first, one a line; the line of the procedure that asks is not given"],
 ];
 // [module, what it is]: what `use` and set_order take
 export const MODULES = [
@@ -333,10 +340,12 @@ export const MODULES = [
   ["toml", "TOML"],
   ["md", "Markdown"],
   ["f", "floating-point computation"],
+  ["arr", "the middle of a list"],
   ["io", "standard input and output"],
   ["math", "functions of float"],
   ["date", "the calendar"],
   ["utf8", "characters and code points"],
   ["rng", "random numbers the program holds"],
   ["txt", "forms of text"],
+  ["calls", "calls, and the places of a failure"],
 ];
