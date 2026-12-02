@@ -336,6 +336,7 @@ bool pnx_signature_widths(const char *sig, uint8_t args[PNX_MAX_WIDTHS], uint8_t
     if (*p++ != '(')
         return false;
     bool     in_results = false;
+    bool     coll = false; // the parameter is a collection: list u8
     unsigned tokens = 0, n_args = 0, n_results = 0;
     const char *type = NULL;
     size_t      type_len = 0;
@@ -349,6 +350,7 @@ bool pnx_signature_widths(const char *sig, uint8_t args[PNX_MAX_WIDTHS], uint8_t
         const bool is_gives = len && token_is(start, len, "gives"), is_or = len && token_is(start, len, "or");
         if (len && !is_gives && !is_or) {
             ++tokens;
+            coll = coll || token_is(start, len, "list") || token_is(start, len, "array") || token_is(start, len, "queue");
             type = start;
             type_len = len;
             if (!sig_base(&p, &type, &type_len))
@@ -359,7 +361,7 @@ bool pnx_signature_widths(const char *sig, uint8_t args[PNX_MAX_WIDTHS], uint8_t
             if (!token_is(type, type_len, "str") && !token_is(type, type_len, "cstr")) {
                 uint8_t width = 0;
                 for (unsigned k = 0; k < 7; ++k) {
-                    if (k != PNX_W_64 && token_is(type, type_len, names[k]))
+                    if (!coll && k != PNX_W_64 && token_is(type, type_len, names[k])) // of a collection the argument is its number
                         width = (uint8_t)(k + 1);
                 }
                 unsigned *n = in_results ? &n_results : &n_args;
@@ -370,6 +372,7 @@ bool pnx_signature_widths(const char *sig, uint8_t args[PNX_MAX_WIDTHS], uint8_t
                 ++*n;
             }
             tokens = 0;
+            coll = false;
         }
         if (is_gives) {
             in_results = true;

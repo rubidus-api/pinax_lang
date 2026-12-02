@@ -352,7 +352,7 @@ typedef struct pending_code {
 // to a list parameter (RFC-0018) is a site too, when that word truncates the parameter.
 typedef struct trunc_site {
     uint32_t global, line, column;
-    uint32_t word, param; // NONE: truncated here; else the word called and its parameter
+    uint32_t word, param; // NONE: truncated here (param 1: given to a procedure value); else the word called and its parameter
 } trunc_site;
 
 // A word gives its collection parameter to a parameter of another word: if that one truncates
@@ -971,10 +971,10 @@ static bool parse_ref(comp *c, tid *out) {
                 r.cell = row_type(table);
         }
         if (r.record == NONE && r.cell != TY_INT && r.cell != TY_FLOAT && r.cell != TY_BOOL && r.cell != TY_ERR && r.cell != TY_STR && !dec &&
-            !is_row(r.cell))
-            return type_error(c, "the cells are int, float, bool, err, dec(N), str(N), a record or the rows of a table");
+            !is_row(r.cell) && !is_narrow(r.cell)) // RFC-0062
+            return type_error(c, "the cells are int, float, bool, err, dec(N), str(N), a narrow integer type, a record or the rows of a table");
         if (r.kind == GK_QUEUE && (r.record != NONE || r.cell == TY_STR || is_row(r.cell)))
-            return type_error(c, "a queue holds int, bool, err or dec(N) values");
+            return type_error(c, "a queue holds int, bool, err, dec(N) or narrow integer values");
         if (!advance(c) || (r.cell == TY_STR && !str_capacity(c, &r.strcap)) || (dec && !dec_scale(c, &r.cell)))
             return false;
     }
@@ -2855,8 +2855,8 @@ static bool call_word(comp *c, const sig *sp, uint32_t index) {
                 return false;
             *t = (trunc_site){(uint32_t)e.value, c->tok.line, c->tok.column, index, k};
         }
-        if (e.value < REF_GLOBAL && gsym(c, (uint32_t)e.value)->kind != GK_LIST)
-            continue;
+        if (e.value < REF_GLOBAL && gsym(c, (uint32_t)e.value)->kind != GK_LIST && gsym(c, (uint32_t)e.value)->kind != GK_ARRAY)
+            continue; // the rows of an array move too (arr.reverse, arr.copy)
         if (e.value < REF_GLOBAL) {
             trunc_site *t = vec_push(c, &c->truncs, sizeof *t);
             if (!t)
@@ -7436,6 +7436,24 @@ static bool builtin(comp *c, const struct builtin *w) {
             which += moved;
         }
         --f->depth;
+        // what a value names is not known here: a list of records given to it counts as truncated (RFC-0062, Q3)
+        for (uint32_t k = 0; k < bs.n_in && f->depth - f->floor >= bs.n_in; ++k) {
+            const entry e = f->stack[f->depth - bs.n_in + k];
+            if (!is_ref(bs.in[k]) || e.type != TY_COLL)
+                continue;
+            const globalsym *list = gsym(c, (uint32_t)e.value);
+            if (list->kind != GK_LIST || list->record == NONE)
+                continue;
+            if (e.value < REF_GLOBAL) {
+                trunc_site *t = vec_push(c, &c->truncs, sizeof *t);
+                if (!t)
+                    return false;
+                *t = (trunc_site){(uint32_t)e.value, c->tok.line, c->tok.column, NONE, 1};
+            } else if (f == c->word_fn && ref_local(c, (uint32_t)e.value - REF_GLOBAL)) { // the callers' lists are looked at
+                ((wordsym *)c->words.ptr + c->def_index)->truncs |=
+                    (uint16_t)(1u << (ref_local(c, (uint32_t)e.value - REF_GLOBAL) - f->locals));
+            }
+        }
         uint32_t base[2], in[2], out[2];
         if (!call_args(c, &bs, base, false) || (bs.fails && !settle_all(c)))
             return false;
@@ -9894,7 +9912,7 @@ static bool declare_collection(comp *c, uint8_t kind) {
     if (slot && g.record == NONE)
         return type_error(c, "a table announced by forward holds a record");
     if (kind == GK_QUEUE && (g.record != NONE || g.type == TY_STR || is_row(g.type)))
-        return type_error(c, "a queue holds int, bool, err or dec(N) values");
+        return type_error(c, "a queue holds int, bool, err, dec(N) or narrow integer values");
     if (kind == GK_POOL && g.record == NONE)
         return type_error(c, "a pool holds records: pool name record size");
     if (!advance(c) || (g.record == NONE && g.type == TY_STR && !str_capacity(c, &g.strcap)) ||
@@ -11556,7 +11574,9 @@ static bool truncs_ok(comp *c) {
             kept = ((const constant *)c->consts.ptr)[i].type == row;
         if (kept)
             return error_at(c, PINAX_ERR_TYPE, t.line, t.column,
-                            t.word == NONE ? "this list's rows are kept by a field, a global, a collection, a named row or an index; it cannot be truncated, nor its rows moved"
+                            t.word == NONE && t.param ? "this list's rows are kept by a field, a global, a collection, a named row or an index; "
+                                                        "it is not given to a procedure value, which may truncate it or move its rows"
+                            : t.word == NONE ? "this list's rows are kept by a field, a global, a collection, a named row or an index; it cannot be truncated, nor its rows moved"
                                            : "this list's rows are kept by a field, a global, a collection, a named row or an index; the procedure it "
                                              "is given to truncates it or moves its rows");
     }

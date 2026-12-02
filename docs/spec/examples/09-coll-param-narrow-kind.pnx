@@ -1,0 +1,4 @@
+rem refused
+list bytes u8 4
+def total l list u16 gives int do l len end
+def f gives int do bytes total end

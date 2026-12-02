@@ -1,0 +1,8 @@
+rem refused
+record city
+  name str 12
+end
+list cities city 8
+global capital cities                         rem keeps a row of cities
+type Visit proc list city end
+def f v Visit do cities v call end

@@ -1,0 +1,14 @@
+rem run
+use io .
+list bytes u8 4
+def total l list u8 gives int do
+  0 to acc
+  l do to b acc b raw add to acc end each
+  acc
+end
+def main or fail do
+  200 u8 bytes push or_fail
+  100 u8 bytes push or_fail
+  args "sum " bytes total . cat io.println
+end
+main or_else err_text io.println end

@@ -1,0 +1,24 @@
+rem run
+use io .
+use str .
+list scores int 4
+queue jobs int 4
+buffer memo 16
+type Over proc list int, int gives int end
+type Job proc queue int or fail end
+type Note proc buffer or fail end
+def above p list int, k int gives int do
+  0 to n  p do to v v k gt if n 1 add to n end end each  n
+end
+def ask f Over gives int do scores 5 f call end
+def post q queue int or fail do 8 q put or_fail end
+def jot b buffer or fail do "noted" b append or_fail end
+def go j Job, w Note or fail do jobs j call or_fail  memo w call or_fail end
+def main or fail do
+  3 scores push or_fail  7 scores push or_fail  9 scores push or_fail
+  ref above ask str.to_str io.println
+  ref post ref jot go or_fail
+  jobs take or_fail str.to_str io.println
+  memo contents io.println
+end
+main or_else to e end
