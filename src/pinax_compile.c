@@ -7436,13 +7436,13 @@ static bool builtin(comp *c, const struct builtin *w) {
             which += moved;
         }
         --f->depth;
-        // what a value names is not known here: a list of records given to it counts as truncated (RFC-0062, Q3)
+        // what a value names is not known here: a list or an array of records given to it counts as truncated (RFC-0062, Q3, Q5)
         for (uint32_t k = 0; k < bs.n_in && f->depth - f->floor >= bs.n_in; ++k) {
             const entry e = f->stack[f->depth - bs.n_in + k];
             if (!is_ref(bs.in[k]) || e.type != TY_COLL)
                 continue;
             const globalsym *list = gsym(c, (uint32_t)e.value);
-            if (list->kind != GK_LIST || list->record == NONE)
+            if ((list->kind != GK_LIST && list->kind != GK_ARRAY) || list->record == NONE)
                 continue;
             if (e.value < REF_GLOBAL) {
                 trunc_site *t = vec_push(c, &c->truncs, sizeof *t);
