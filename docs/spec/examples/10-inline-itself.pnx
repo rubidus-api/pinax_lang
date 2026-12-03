@@ -1,0 +1,2 @@
+rem refused
+inline def forever act block end do act call do end forever end

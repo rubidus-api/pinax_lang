@@ -1,0 +1,3 @@
+rem refused
+inline def twice act block end do act call act call end
+def positive n int gives int do do (n) n 0 gt if n return end end twice  0 end

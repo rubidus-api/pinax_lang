@@ -1,0 +1,3 @@
+rem refused
+inline def twice act block end do act call act call end
+def double n int gives int do 0 to t  do (n, t) t n add to t end twice  t end

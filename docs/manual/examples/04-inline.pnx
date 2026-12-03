@@ -1,0 +1,17 @@
+rem run
+use io .
+use str .
+rem around: prints the label before the block and a bracket after it, also when the block fails
+inline def around label str, act block or fail end or fail do
+  "[" io.print  label io.print
+  defer "]" io.println end
+  act call or_fail
+end
+def parse_all a str, b str gives int or fail do
+  0 to total
+  "a" do (a, to total) a str.to_int or_fail to x  total x add to total end around or_fail
+  "b" do (b, to total) b str.to_int or_fail to x  total x add to total end around or_fail
+  total
+end
+"12" "30" parse_all or_else drop -1 end str.to_str io.println
+"12" "x3" parse_all or_else drop -1 end str.to_str io.println

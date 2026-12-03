@@ -1,0 +1,22 @@
+rem run
+use io .
+use str .
+rem retry: the block may fail; it is tried up to n times
+inline def retry n int, act block or fail end or fail do
+  0 to tries
+  loop
+    act call or_else to e
+      tries 1 add to tries
+      tries n ge if e fail end
+      continue .
+    end
+    return
+  end
+end
+def attempt goal int gives int do
+  0 to k
+  3 do (goal, to k) k 1 add to k  k goal lt if err.full fail end end retry or_else to e -1 to k end
+  k
+end
+2 attempt str.to_str io.println
+5 attempt str.to_str io.println

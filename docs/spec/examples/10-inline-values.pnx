@@ -1,0 +1,14 @@
+rem run
+use io .
+use str .
+rem The block takes the int the body gives it; i of the body is not i of the block.
+inline def each_upto n int, act block int end do
+  0 to i
+  loop i n ge if break . end  i act call  i 1 add to i end
+end
+def squares n int gives int do
+  0 to total
+  n do (to total) to i  total i i mul add to total end each_upto
+  total
+end
+4 squares str.to_str io.println
