@@ -1,4 +1,10 @@
-rem refused
-def f do
-  0 3 range 0 3 range zip do to y to x end each      rem zip takes two arrays or lists
-end
+rem run
+use io .
+use str .
+array names str 8 3
+assign names ("ann", "bo", "cy")
+list scores float 4
+row scores 9.5f .
+row scores 7f .
+0 9 range names zip do to n to i args i ". " n . cat io.println end each     rem a range: the number and the cell
+names scores zip do to s to n args n " " s . cat io.println end each          rem str N and float cells

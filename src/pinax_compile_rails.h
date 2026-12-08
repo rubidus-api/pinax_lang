@@ -60,21 +60,52 @@ static local *new_local(comp *c, name n, tid type);
 static bool stem_takes(uint8_t kind);
 // ---- rail adapters (RFC-0050): skip N, head N, step N, rev --------------------------------------
 enum { AD_SKIP = 1, AD_HEAD, AD_STEP, AD_REV, AD_FILTER, AD_MAP, AD_SKIPW, AD_HEADW }; // from AD_FILTER: a block adapter
-// xs ys zip : two arrays or lists of plain cells walked side by side up to the shorter (RFC-0050)
+// xs ys zip : two sides walked together up to the shorter (RFC-0050). A side is an array or a list of plain or str N cells,
+// or a range (RFC-0064 I4). The range's bounds stay on the stack, under the zip; the markers of the sides go.
+enum { ZS_COLL, ZS_STRS, ZS_RANGE };
+static bool zip_side(comp *c, uint32_t top, uint32_t *below, int side) {
+    fn *f = c->f;
+    const entry e = f->stack[top];
+    if (e.type == TY_STEM && e.op == STEM_RANGE && !e.nad && top >= f->floor + 2) {
+        c->zip_kind[side] = ZS_RANGE;
+        c->zip_t[side] = TY_INT;
+        *below = top - 2;
+        return true;
+    }
+    if (e.type != TY_COLL || e.value >= REF_GLOBAL)
+        return false;
+    const globalsym *g = gsym(c, (uint32_t)e.value);
+    if ((g->kind != GK_ARRAY && g->kind != GK_LIST) || g->record != NONE)
+        return false;
+    c->zip_kind[side] = g->strcap ? ZS_STRS : ZS_COLL;
+    c->zip_src[side] = (uint16_t)e.value;
+    c->zip_t[side] = g->strcap ? TY_STR : g->type;
+    *below = top;
+    return true;
+}
 static bool do_zip(comp *c) {
     fn *f = c->f;
-    if (f->depth < f->floor + 2 || f->stack[f->depth - 1].type != TY_COLL || f->stack[f->depth - 2].type != TY_COLL)
-        return type_error(c, "zip takes two arrays or lists: xs ys zip do to y to x ... end each");
-    const globalsym *a = gsym(c, f->stack[f->depth - 2].value), *b = gsym(c, f->stack[f->depth - 1].value);
-    if (f->stack[f->depth - 2].value >= REF_GLOBAL || f->stack[f->depth - 1].value >= REF_GLOBAL ||
-        (a->kind != GK_ARRAY && a->kind != GK_LIST) || (b->kind != GK_ARRAY && b->kind != GK_LIST) || a->record != NONE ||
-        b->record != NONE || a->strcap || b->strcap)
-        return type_error(c, "zip takes two arrays or lists of int, bool, err or dec N cells");
-    const int64_t first = f->stack[f->depth - 2].value, second = f->stack[f->depth - 1].value;
-    c->zip_b = (uint16_t)second;
-    c->zip_t = b->type;
+    uint32_t below_b = 0, below_a = 0;
+    if (f->depth < f->floor + 2 || !zip_side(c, f->depth - 1, &below_b, 1) || below_b < f->floor + 1 ||
+        !zip_side(c, below_b - 1, &below_a, 0))
+        return type_error(c, "zip takes two arrays or lists, of int, bool, err, dec N, float or str N cells, or ranges: "
+                             "xs ys zip do to y to x ... end each");
+    const uint32_t mark_b = f->depth - 1, mark_a = below_b - 1; // the markers go; a range's bounds stay
+    __builtin_memmove(f->stack + mark_a, f->stack + mark_a + 1, (mark_b - mark_a - 1) * sizeof(entry));
     f->depth -= 2;
-    return push(c, (entry){.type = TY_STEM, .kind = E_SLOT, .op = STEM_ZIP, .value = first}) && advance(c);
+    return push(c, (entry){.type = TY_STEM, .kind = E_SLOT, .op = STEM_ZIP}) && advance(c);
+}
+// The value of side `side` at index cur into reg.
+static bool zip_element(comp *c, int side, uint32_t reg, uint32_t cur) {
+    const uint32_t src = c->zip_src[side];
+    if (c->zip_kind[side] == ZS_RANGE)
+        return emit(c, PNX_ABC(PNX_ADD, reg, c->zip_lo[side], cur)) != NONE;
+    if (c->zip_kind[side] == ZS_STRS) { // the text of cell cur: its row, then the view
+        const uint32_t row = top_slot(c, BANK_I, 1);
+        return emit(c, PNX_ABC(PNX_ADDI, row, cur, 1)) != NONE && emit(c, PNX_ABC(PNX_FGETS, reg, row, 0)) != NONE &&
+               emit(c, PNX_FIELD(src, 0, gsym(c, src)->strcap)) != NONE;
+    }
+    return emit_g(c, PNX_AGET, reg, cur, src) != NONE;
 }
 static int block_adapter_id(name n) {
     return name_is(n, "filter") ? AD_FILTER : name_is(n, "map") ? AD_MAP : name_is(n, "skip_while") ? AD_SKIPW
@@ -193,10 +224,22 @@ static bool ab_pre(comp *c, const abset *a, uint32_t *leave) {
     return true;
 }
 
-// Runs the blocks of the adapters on the element in `reg`, in the order written. `skip` is the chain of jumps to the
-// end of the turn (the element does not count), `leave` the chain that ends the loop.
-static bool ab_run(comp *c, const abset *a, uint32_t reg, tid etype, uint32_t *skip, uint32_t *leave) {
+// What a map may change an element into (RFC-0064 I4): a value one register of the I bank holds, int, bool, err,
+// dec N, float, a narrow integer or a type declared over one of these. Not a str, a row, a reference, a handle, a block.
+static bool map_type(const comp *c, tid type) {
+    const tid base = base_of(c, type);
+    return bank_of(type) == BANK_I && !is_row(type) && !is_ref(type) && !is_handle(type) && !is_block(type) &&
+           (base == TY_INT || base == TY_BOOL || base == TY_ERR || base == TY_FLOAT || is_narrow(base));
+}
+
+// Runs the blocks of the adapters on the element in `reg` (of type `*etype`), in the order written. `skip` is the chain
+// of jumps to the end of the turn (the element does not count), `leave` the chain that ends the loop. A map may change
+// the element's type: its value then goes to `dst` when that is not NONE and the type is `dst_t`, otherwise to a local of
+// its own; `*etype` is the type at the end. When the type is not changed, the element stays in `reg`.
+static bool ab_run(comp *c, const abset *a, uint32_t reg, tid *etype_io, uint32_t dst, tid dst_t, uint32_t *skip,
+                   uint32_t *leave) {
     fn *f = c->f;
+    tid etype = *etype_io;
     for (uint32_t k = 0; k < a->n; ++k) {
         if (a->kind[k] == AD_SKIP) { // the first N pieces do not count
             if (emit(c, PNX_ABC(PNX_JLE, a->idx[k], a->flag[k], 2)) == NONE ||
@@ -214,6 +257,8 @@ static bool ab_run(comp *c, const abset *a, uint32_t reg, tid etype, uint32_t *s
         const uint32_t depth = f->depth, floor = f->floor, n_locals = f->n_locals, n_blocks = f->n_blocks;
         const uint8_t  nloc[2] = {f->nloc[0], f->nloc[1]};
         uint32_t       pass = NONE;
+        local         *alias = NULL; // the final block's name, standing for this element while the block runs
+        local          alias_was = {0};
         if (a->kind[k] == AD_SKIPW && (emit(c, PNX_ABC(PNX_JNEI, a->flag[k], 0, 1)) == NONE || !jump_later(c, &pass)))
             return false;
         c->lx->at = a->pos[k].at;
@@ -227,8 +272,17 @@ static bool ab_run(comp *c, const abset *a, uint32_t reg, tid etype, uint32_t *s
                 return false;
             if (c->tok.kind != PNX_T_NAME)
                 return name_due(c, "to is followed by the name the block takes");
-            const local *same = find_local(f, tok_name(c)); // the name of the combining block's own element: the same value
+            local *same = (local *)find_local(f, tok_name(c)); // the name of the combining block's own element: the same value
+            const bool final = same && (dst != NONE ? same->reg == dst && same->type == dst_t
+                                                    : c->probe_local != NONE && same == &f->locals[c->probe_local]);
             if (same && same->reg == reg && bank_of(same->type) == bank_of(etype)) {
+                if (!advance(c))
+                    return false;
+            } else if (final) { // the final block's name, before a map changed the type: here it is this element
+                alias = same;
+                alias_was = *same;
+                same->type = etype;
+                same->reg = (uint8_t)reg;
                 if (!advance(c))
                     return false;
             } else {
@@ -256,12 +310,19 @@ static bool ab_run(comp *c, const abset *a, uint32_t reg, tid etype, uint32_t *s
         if (f->dead)
             return type_error(c, "the block of an adapter does not leave the procedure or the loop");
         const bool value = a->kind[k] == AD_MAP;
-        if (f->depth != depth + 1 || f->stack[depth].type != (value ? etype : TY_BOOL))
-            return type_error(c, value ? "the block of map gives one value of the element's type"
+        const tid  got   = f->depth == depth + 1 ? f->stack[depth].type : TY_NONE;
+        if (f->depth != depth + 1 || (value ? got != etype && !map_type(c, got) : got != TY_BOOL))
+            return type_error(c, value ? "the block of map gives one value: of the element's type, or int, bool, err, "
+                                         "dec N, float, a narrow integer or a type declared over one"
                                        : "the block of this adapter gives one bool: its verdict on the element");
+        uint32_t moved = NONE; // a map that changes the type: the slot of its value, until the locals are given back
         if (value) {
-            if (!settle(c, depth) || !move_slot(c, etype, reg, slot_of(c, depth)))
+            if (!settle(c, depth))
                 return false;
+            if (got == etype && !move_slot(c, etype, reg, slot_of(c, depth)))
+                return false;
+            if (got != etype)
+                moved = slot_of(c, depth);
             --f->depth;
         } else {
             entry v;
@@ -295,7 +356,27 @@ static bool ab_run(comp *c, const abset *a, uint32_t reg, tid etype, uint32_t *s
         f->def_at = NONE;
         *c->lx = lx;
         c->tok = tok;
+        if (alias)
+            *alias = alias_was;
+        if (moved != NONE) { // the new type's value: to dst, or to a local of its own that outlives this block
+            uint32_t to = dst;
+            if (dst == NONE || got != dst_t) {
+                const local *l = new_local(c, (name){0}, got);
+                if (!l)
+                    return false;
+                to = l->reg;
+            }
+            if (!move_slot(c, got, to, moved))
+                return false;
+            reg = to;
+            etype = got;
+            if (dst == NONE && c->probe_local != NONE) { // the probe: the final block's name now holds this, as dst would
+                f->locals[c->probe_local].type = got;
+                f->locals[c->probe_local].reg  = (uint8_t)to;
+            }
+        }
     }
+    *etype_io = etype;
     return true;
 }
 
@@ -383,10 +464,83 @@ static local *new_local(comp *c, name n, tid type);
 static bool stem_begin_raw(comp *c, uint8_t *kind, uint8_t *cur, uint8_t *lim, uint16_t *src, uint8_t *count,
                            tid *element);
 static bool apply_adapters(comp *c, const entry *rail, uint8_t kind, uint8_t cur, uint8_t lim);
+// The type the maps of a rail leave its element in (RFC-0064 I4). The block adapters are compiled once on a register of
+// the walk's type, to see what their blocks give, and everything that compiling wrote is taken back: the code, the
+// procedure's counters and locals, the rail's state in the compiler, the constants, and what value blocks inside them
+// added (imports and block types are found again by search, so the real compile numbers them the same). The real
+// compile follows, with the type known. A probe inside the block of a probe is the next of MAX_PROBE copies.
+#ifndef PNX_PROBE_ALL
+#define PNX_PROBE_ALL 0 // 1: every rail with a block adapter is probed, to test that the probe takes everything back
+#endif
+struct probe_save {
+    fn      f;
+    uint8_t rail[offsetof(comp, in_defer) - offsetof(comp, scan_after)];
+    uint32_t words, pending, localrecs, truncs, tedges, lends, sconst, strbytes, iconst;
+};
+static bool map_probe(comp *c, tid *element, name held, name acc_name, tid acc) {
+    if (c->n_probe == MAX_PROBE)
+        return type_error(c, "the maps of rails are nested too deeply in the blocks of other maps");
+    struct probe_save *s = c->probe[c->n_probe];
+    if (!s) {
+        s = c->probe[c->n_probe] = arena_alloc(c, sizeof *s);
+        if (!s)
+            return false;
+    }
+    ++c->n_probe;
+    fn *f = c->f;
+    __builtin_memcpy(&s->f, f, sizeof *f);
+    __builtin_memcpy(s->rail, (const uint8_t *)c + offsetof(comp, scan_after), sizeof s->rail);
+    s->words     = c->words.n;
+    s->pending   = c->pending.n;
+    s->localrecs = c->localrecs.n;
+    s->truncs    = c->truncs.n;
+    s->tedges    = c->tedges.n;
+    s->lends     = c->lends.n;
+    s->sconst    = c->sconst.n; // the constants are not shared: a string the probe added would be numbered twice
+    s->strbytes  = c->strbytes.n;
+    s->iconst    = c->iconst.n;
+    tid       type = *element;
+    abset     ab;
+    uint32_t  skip = NONE, leave = NONE;
+    // the element as the final block's name holds it, when it names one: a map's block sees that name, as it will
+    const uint32_t outer = c->probe_local;
+    if (acc != TY_NONE && !new_local(c, acc_name, acc))
+        return false;
+    const local   *l     = new_local(c, held, type);
+    c->probe_local       = l && held.length ? (uint32_t)(l - f->locals) : NONE;
+    const bool ok        = l && ab_init(c, &ab) && ab_run(c, &ab, l->reg, &type, NONE, TY_NONE, &skip, &leave);
+    c->probe_local       = outer;
+    if (!ok)
+        return false; // what the probe found wrong, the compile finds: the error stands
+    const vec code = f->code, lines = f->lines, dlocals = f->dlocals;
+    __builtin_memcpy(f, &s->f, sizeof *f);
+    f->code    = code;
+    f->lines   = lines;
+    f->dlocals = dlocals;
+    f->code.n    = s->f.code.n;
+    f->lines.n   = s->f.lines.n;
+    f->dlocals.n = s->f.dlocals.n;
+    __builtin_memcpy((uint8_t *)c + offsetof(comp, scan_after), s->rail, sizeof s->rail);
+    c->words.n     = s->words;
+    c->pending.n   = s->pending;
+    c->localrecs.n = s->localrecs;
+    c->truncs.n    = s->truncs;
+    c->tedges.n    = s->tedges;
+    c->lends.n     = s->lends;
+    c->sconst.n    = s->sconst;
+    c->strbytes.n  = s->strbytes;
+    c->iconst.n    = s->iconst;
+    --c->n_probe;
+    *element = type;
+    return true;
+}
+
 static bool stem_begin(comp *c, uint8_t *kind, uint8_t *cur, uint8_t *lim, uint16_t *src, uint8_t *count,
                        tid *element) {
     fn *f = c->f;
     const bool ok = c->ad_ok;
+    const name final_name = c->probe_name, acc_name = c->probe_acc; // set by the caller for this stem only
+    c->probe_name = c->probe_acc = (name){0};
     c->ad_ok = false;
     c->ad_any = false;
     c->el_n = 1;
@@ -404,11 +558,19 @@ static bool stem_begin(comp *c, uint8_t *kind, uint8_t *cur, uint8_t *lim, uint1
     }
     if (!stem_begin_raw(c, kind, cur, lim, src, count, element))
         return false;
+    c->walk_t = *element;
     if (!rail.nad)
         return true;
     const bool applied = apply_adapters(c, &rail, *kind, *cur, *lim);
     c->n_adrec = rail.ad0; // the chain is taken: its records are free again
-    return applied;
+    bool maps = false;
+    for (uint32_t k = 0; k < c->ab_n; ++k)
+        maps = maps || c->ab_kind[k] == AD_MAP;
+    if (!applied || c->el_n > 1 || !(maps || (PNX_PROBE_ALL && c->ab_n))) // several values: no block adapter (stem_block)
+        return applied;
+    // fold's accumulator: the value under the rail's operands, named before the block adapters are compiled
+    const tid acc = acc_name.length && f->depth >= f->floor + *count + 1u ? f->stack[f->depth - *count - 1].type : TY_NONE;
+    return map_probe(c, element, final_name, acc_name, acc);
 }
 
 static bool stem_begin_raw(comp *c, uint8_t *kind, uint8_t *cur, uint8_t *lim, uint16_t *src, uint8_t *count,
@@ -420,22 +582,38 @@ static bool stem_begin_raw(comp *c, uint8_t *kind, uint8_t *cur, uint8_t *lim, u
     *kind = stem.op;
     *src = 0;
     *element = TY_INT;
-    if (stem.type == TY_STEM && stem.op == STEM_ZIP) { // an index, and the shorter length
+    if (stem.type == TY_STEM && stem.op == STEM_ZIP) { // an index, and the shorter length; a range's bounds lie below
+        uint32_t at = f->depth, hi[2] = {0, 0};
+        for (int side = 1; side >= 0; --side) {
+            if (c->zip_kind[side] != ZS_RANGE)
+                continue;
+            at -= 2;
+            f->stack[at].hidden = f->stack[at + 1].hidden = true;
+            c->zip_lo[side] = (uint8_t)slot_of(c, at);
+            hi[side] = slot_of(c, at + 1);
+        }
+        const uint8_t bounds = (uint8_t)(f->depth - at);
         if (!push_slot(c, TY_INT) || !push_slot(c, TY_INT))
             return false;
         f->stack[f->depth - 2].hidden = f->stack[f->depth - 1].hidden = true;
-        *src = (uint16_t)stem.value;
+        *src = c->zip_src[0];
         *cur = (uint8_t)slot_of(c, f->depth - 2);
         *lim = (uint8_t)slot_of(c, f->depth - 1);
-        *count = 2;
-        *element = gsym(c, stem.value)->type;
+        *count = (uint8_t)(2 + bounds);
+        *element = c->zip_t[0];
         c->el_n = 2;
-        c->el_t[0] = *element;
-        c->el_t[1] = c->zip_t;
+        c->el_t[0] = c->zip_t[0];
+        c->el_t[1] = c->zip_t[1];
         const uint32_t other = top_slot(c, BANK_I, 1);
-        return emit(c, PNX_ABX(PNX_LOADI, *cur, 0)) != NONE && emit(c, PNX_ABX(PNX_GLEN, *lim, (uint32_t)stem.value)) != NONE &&
-               emit(c, PNX_ABX(PNX_GLEN, other, c->zip_b)) != NONE && emit(c, PNX_ABC(PNX_JLE, *lim, other, 1)) != NONE &&
-               emit(c, PNX_ABC(PNX_MOVI, *lim, other, 0)) != NONE;
+        const uint32_t len[2] = {*lim, other};
+        if (emit(c, PNX_ABX(PNX_LOADI, *cur, 0)) == NONE)
+            return false;
+        for (int side = 0; side < 2; ++side) { // a range's length is hi - lo; a negative one walks nothing
+            if (emit(c, c->zip_kind[side] == ZS_RANGE ? PNX_ABC(PNX_SUB, len[side], hi[side], c->zip_lo[side])
+                                                      : PNX_ABX(PNX_GLEN, len[side], c->zip_src[side])) == NONE)
+                return false;
+        }
+        return emit(c, PNX_ABC(PNX_JLE, *lim, other, 1)) != NONE && emit(c, PNX_ABC(PNX_MOVI, *lim, other, 0)) != NONE;
     }
     if (stem.type == TY_COLL) { // an array or list: an index and the length
         const globalsym *g = gsym(c, stem.value);
@@ -597,7 +775,9 @@ static bool stem_element(comp *c, uint8_t kind, uint32_t reg, uint32_t cur, uint
         return emit(c, PNX_ABC(PNX_ADDI, row, cur, 1)) != NONE && emit(c, PNX_ABC(PNX_FGETS, reg, row, 0)) != NONE &&
                emit(c, PNX_FIELD(src, 0, g->strcap)) != NONE;
     }
-    if (kind == STEM_COLL || kind == STEM_ZIP)
+    if (kind == STEM_ZIP)
+        return zip_element(c, 0, reg, cur);
+    if (kind == STEM_COLL)
         return emit_g(c, PNX_AGET, reg, cur, src) != NONE;
     return emit(c, kind == STEM_RANGE  ? PNX_ABC(PNX_MOVI, reg, cur, 0)
                    : kind == STEM_ROWS ? PNX_ABC(PNX_ADDI, reg, cur, 1) // the row of index cur
@@ -937,7 +1117,7 @@ static bool do_block(comp *c) {
     const bool has_stem = f->depth > f->floor && bank_of(f->stack[f->depth - 1].type) == BANK_NONE;
     uint8_t  use, kind = STEM_TIMES, cur = 0, lim = 0, hidden = 0;
     uint16_t src = 0;
-    tid     element = TY_INT;
+    tid     element = TY_INT, walk = TY_INT; // the element's type, and the type the rail walks (a map may change it)
     if (name_is(user, "times")) {
         use = USE_TIMES;
         if (has_stem || !need(c, 1) || f->stack[f->depth - 1].type != TY_INT)
@@ -961,8 +1141,12 @@ static bool do_block(comp *c) {
                             "this combining procedure needs a rail before its block (for example lo hi range)");
         c->pool_each = use == USE_EACH;
         c->ad_ok = true;
+        const uint32_t param = use == USE_FOLD ? 1 : 0; // the name the final block gives the element, when it gives one
+        c->probe_name = n_binders > param ? binders[n_binders - 1 - param] : (name){0};
+        c->probe_acc  = use == USE_FOLD && n_binders >= 2 ? binders[n_binders - 1] : (name){0};
         if (!stem_begin(c, &kind, &cur, &lim, &src, &hidden, &element))
             return false;
+        walk = c->walk_t;
         bool block_adapter = false;
         for (uint32_t k = 0; k < c->ab_n; ++k)
             block_adapter = block_adapter || c->ab_kind[k] >= AD_FILTER;
@@ -1188,6 +1372,13 @@ static bool do_block(comp *c) {
             reg = slot_of(c, f->depth - 1);
         }
     }
+    uint32_t fetch = reg; // where the rail's element is taken: when a map changes its type, a local of the walk's type
+    if (use != USE_TIMES && walk != element) {
+        const local *l = new_local(c, (name){0}, walk);
+        if (!l)
+            return false;
+        fetch = l->reg;
+    }
     uint32_t zip_reg = 0, xreg[3] = {0, 0, 0}; // the other values of an element: their names
     for (uint32_t k = 1; k < c->el_n; ++k) {
         const local *lb = new_local(c, sig_in_name(&bs, k), c->el_t[k]);
@@ -1239,7 +1430,7 @@ static bool do_block(comp *c) {
             return false;
         entry verdict;
         if (!pop_cond(c, &verdict) || !settle_all(c) || !cond_jump(c, &verdict, 1) || !jump_later(c, &b->exits) ||
-            emit(c, PNX_ABC(PNX_MOVI, reg, cur, 0)) == NONE || emit(c, PNX_ABC(PNX_ADDI, cur, cur, 1)) == NONE)
+            emit(c, PNX_ABC(PNX_MOVI, fetch, cur, 0)) == NONE || emit(c, PNX_ABC(PNX_ADDI, cur, cur, 1)) == NONE)
             return false;
     } else if (kind == STEM_JSON_I || kind == STEM_JSON_M) {
         if (use != USE_EACH)
@@ -1298,7 +1489,7 @@ static bool do_block(comp *c) {
                 return false;
         }
     } else if (stem_takes(kind)) { // takes the next piece, or leaves when none is left
-        if (!stem_take(c, kind, reg, src, cur, lim) || !jump_later(c, &b->exits))
+        if (!stem_take(c, kind, fetch, src, cur, lim) || !jump_later(c, &b->exits))
             return false;
     } else {
         // go on while cur < lim (for times: while the count is at least 1), then fetch the element
@@ -1311,13 +1502,17 @@ static bool do_block(comp *c) {
                 return false;
             at_cur = b->rtmp;
         }
-        if (use != USE_TIMES && !stem_element(c, kind, reg, at_cur, src))
+        if (use != USE_TIMES && !stem_element(c, kind, fetch, at_cur, src))
             return false;
-        if (kind == STEM_ZIP && emit_g(c, PNX_AGET, zip_reg, cur, c->zip_b) == NONE)
+        if (kind == STEM_ZIP && !zip_element(c, 1, zip_reg, cur))
             return false;
     }
-    if (ab.n && !ab_run(c, &ab, reg, element, &b->nexts, &b->exits))
+    tid ended = walk;
+    if (ab.n && !ab_run(c, &ab, fetch, &ended, reg, element, &b->nexts, &b->exits))
         return false;
+    if (ended != element) // the probe saw another type: the blocks read a name differently now (the final block's)
+        return error_at(c, PINAX_ERR_TYPE, at.line, at.column,
+                        "the block of map reads the name the final block gives the element; give it its own name: do to y ... end map");
     for (uint32_t k = 0; k < groups; ++k) { // the groups of this match
         const local *l = new_local(c, sig_in_name(&full, (use == USE_FOLD ? 2u : 1u) + k), TY_STR);
         if (!l || emit(c, PNX_ABC(PNX_XCAPI, l->reg, 0, k + 1)) == NONE)
@@ -1582,6 +1777,7 @@ static bool do_extreme(comp *c, bool largest) {
     c->ad_ok = true;
     if (!stem_begin(c, &kind, &cur, &lim, &src, &hidden, &element_type))
         return false;
+    const tid walk = c->walk_t;
     adapted ad;
     if ((element_type != TY_INT && element_type != TY_FLOAT && !is_dec(element_type)) || stem_takes(kind))
         return type_error(c, "this procedure takes a rail of int, dec(N) or float values");
@@ -1600,6 +1796,14 @@ static bool do_extreme(comp *c, bool largest) {
         f->stack[f->depth - 1].hidden = true;
     }
     uint32_t element = blocks ? slot_of(c, f->depth - 1) : top_slot(c, BANK_I, 1);
+    uint32_t fetch   = element; // a map that changes the type: the rail's element is taken into a local of its own
+    tid      ended   = walk;
+    if (walk != element_type) {
+        const local *l = new_local(c, (name){0}, walk);
+        if (!l)
+            return false;
+        fetch = l->reg;
+    }
     if (emit(c, PNX_ABX(PNX_LOADI, flag, 0)) == NONE || emit(c, PNX_ABX(PNX_LOADI, best, 0)) == NONE ||
         (fl && emit(c, PNX_ABX(PNX_LOADI, best_key, 0)) == NONE) || !settle_all(c) || !ab_init(c, &ab))
         return false;
@@ -1608,8 +1812,8 @@ static bool do_extreme(comp *c, bool largest) {
         return false;
     if (kind == STEM_RANGE && !ad.any && !blocks)
         element = cur;
-    else if (!stem_element(c, kind, element, ad.ecur, src) ||
-             (blocks && !ab_run(c, &ab, element, element_type, &skipped, &exits)))
+    else if (!stem_element(c, kind, fetch, ad.ecur, src) ||
+             (blocks && !ab_run(c, &ab, fetch, &ended, element, element_type, &skipped, &exits)))
         return false;
     // the first element is taken as it is; a later one only when it beats the best so far
     if (fl) { // the keys are compared, and the float and its key kept together

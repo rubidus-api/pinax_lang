@@ -779,6 +779,7 @@ static bool guard(comp *c, const sig *s, const uint32_t base[2], const uint32_t 
     snapshot(f, &b->out);
     b->has_out = true;
     b->in.depth = (uint8_t)before;
+    b->floor_mark = f->floor;
     f->depth = before;
     if (!jump_later(c, &b->exits))
         return false;
@@ -805,11 +806,9 @@ static bool guard(comp *c, const sig *s, const uint32_t base[2], const uint32_t 
             return false;
         return advance(c);
     }
-    // or_else body end (RFC-0049): the body enters with the failure on the stack; `drop` lets it go
-    if (!push_slot(c, TY_ERR))
-        return false;
-    if (emit(c, PNX_ABX(PNX_GETFAIL, slot_of(c, f->depth - 1), 0)) == NONE)
-        return false;
+    // or_else body end (RFC-0064 I3): no failure code; the body takes nothing from below where it began
+    b->bare_else = true;
+    f->floor = f->depth;
     return true;
 }
 
@@ -1825,6 +1824,7 @@ static bool end_orelse(comp *c, block *b) {
     }
     restore(f, &b->out);
     restore_owns(f, b->owns_in, b->locals_mark);
+    f->floor = b->floor_mark;
     f->dead = false;
     land(c, &b->exits);
     close_scope(f, b);

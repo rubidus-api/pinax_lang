@@ -12,7 +12,7 @@ end
 def total rest args gives int do               rem the ints of an args, the other values left out
   0 to sum_
   0 rest args.len range do to i
-    i rest args.int or_else drop 0 end sum_ add to sum_
+    i rest args.int or_else 0 end sum_ add to sum_
   end each
   sum_
 end

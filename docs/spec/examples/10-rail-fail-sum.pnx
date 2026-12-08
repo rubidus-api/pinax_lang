@@ -1,0 +1,5 @@
+rem refused
+use sqlite .
+def total q stmt gives int do
+  q sqlite.rows do to n n 2 mul end map sum      rem a rail that can fail is taken by each only
+end

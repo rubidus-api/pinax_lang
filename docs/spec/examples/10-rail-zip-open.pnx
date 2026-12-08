@@ -1,0 +1,6 @@
+rem refused
+use str .
+array ns int 4
+def f s str do
+  s str.words ns zip do to n to w end each      rem an open rail is not zipped
+end

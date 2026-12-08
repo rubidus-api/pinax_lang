@@ -7,7 +7,7 @@ def yes b bool gives str do b if "true" else "false" end end
 def total line str gives n int do               rem groups arrive as block parameters
   0 to n
   line pair rex.rx rex.matches do to value to key to whole
-    n value str.to_int or_else drop 0 end add to n
+    n value str.to_int or_else 0 end add to n
   end each
   n
 end

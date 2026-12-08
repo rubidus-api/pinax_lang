@@ -234,6 +234,7 @@ static bool inline_guard(comp *c, uint32_t *failed, uint8_t reg, uint32_t n_out,
     snapshot(f, &b->out);
     b->has_out = true;
     b->in.depth = (uint8_t)before;
+    b->floor_mark = f->floor;
     f->depth = before;
     if (!f->dead && !jump_later(c, &b->exits))
         return false;
@@ -261,9 +262,9 @@ static bool inline_guard(comp *c, uint32_t *failed, uint8_t reg, uint32_t n_out,
             return false;
         return advance(c);
     }
-    if (!push_slot(c, TY_ERR))
-        return false;
-    return emit(c, PNX_ABC(PNX_MOVI, slot_of(c, f->depth - 1), reg, 0)) != NONE;
+    b->bare_else = true; // no failure code, nothing taken from below (RFC-0064 I3)
+    f->floor = f->depth;
+    return true;
 }
 
 static bool inline_room(comp *c) {

@@ -11,4 +11,4 @@ def main or fail do
   100 u8 bytes push or_fail
   args "sum " bytes total . cat io.println
 end
-main or_else err_text io.println end
+main or_else to e e err_text io.println end

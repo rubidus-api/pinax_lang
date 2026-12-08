@@ -1,0 +1,5 @@
+rem refused
+use str .
+def number_of s str gives int do
+  s str.to_int or_else drop 0 end         rem no failure code here to drop
+end

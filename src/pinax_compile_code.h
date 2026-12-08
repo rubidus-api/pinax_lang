@@ -335,9 +335,22 @@ static bool reg_of(comp *c, uint32_t index, uint32_t *reg) {
     return true;
 }
 
+// Whether the floor of the stack is the start of the body of an or_else without to (RFC-0064 I3).
+static bool bare_else_floor(const fn *f) {
+    for (uint32_t k = f->n_blocks; k-- > 0;) {
+        const block *b = f->blocks[k];
+        if (b->kind == B_ORELSE && b->bare_else)
+            return f->floor == b->in.depth;
+    }
+    return false;
+}
+
 static bool need(comp *c, uint32_t count) {
     const bool sink = c->sink;
     c->sink = false;
+    if (c->f->depth - c->f->floor < count && bare_else_floor(c->f))
+        return type_error(c, "or_else without to leaves no failure code and takes nothing from below where it began; "
+                             "write or_else to e ... end to use the code");
     if (c->f->depth - c->f->floor < count)
         return type_error(c, c->f->bare && c->f->n_blocks == 0
                                  ? "a block without a signature takes nothing; a procedure of the program is given as ref NAME, "
@@ -788,6 +801,9 @@ static bool language_name(name n) {
     return find_core(n) || find_builtin(n, 0) || basic_type(n) != TY_NONE || name_is(n, "float") || name_is(n, "raw") ||
            name_is(n, "dec") || low_name(n, &(uint32_t){0});
 }
+
+// A procedure of the core, written bare: a module may export a procedure of this name, written MODULE.NAME (RFC-0064 I1).
+static bool core_proc(name n) { return find_core(n) || find_builtin(n, 0); }
 
 // A new name that the language has taken (RFC-0030 Q4): one message wherever the name is made.
 static bool language_taken(comp *c, pinax_err err, name n) {

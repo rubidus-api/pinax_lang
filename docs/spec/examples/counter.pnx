@@ -1,0 +1,6 @@
+rem hide
+rem A module whose procedures have the names of core procedures: other sources write counter.put, counter.count.
+list seen int 8
+export def put n int or fail do n seen push or_fail end
+export def count gives int do seen len end                                  rem a bare len is the core's
+export def put_twice n int or fail do n counter.put or_fail n counter.put or_fail end  rem its own put, by its path

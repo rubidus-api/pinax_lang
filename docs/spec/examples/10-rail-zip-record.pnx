@@ -1,0 +1,9 @@
+rem refused
+record pt
+  x int
+end
+list ps pt 4
+array ns int 4
+def f do
+  ps ns zip do to n to p end each      rem the cells of a record are not zipped
+end

@@ -21,4 +21,4 @@ def main or fail do
   top do to v args v ";" . cat io.print end each
   "" io.println
 end
-main or_else err_text io.println end
+main or_else to e e err_text io.println end

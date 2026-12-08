@@ -34,7 +34,7 @@ def slot_of m array entry, k str gives int do
 end
 
 rem k takes the value v: err.range when k is longer than key_room, err.full when every slot is live
-export def store m array entry, k str, v int or fail do
+export def put m array entry, k str, v int or fail do
   k str.len key_room gt if err.range fail end
   m k slot_of to at
   at 0 ge if v at m idx to entry.value return end
@@ -54,16 +54,16 @@ export def store m array entry, k str, v int or fail do
 end
 
 rem the value of k: err.not_found when it is not there
-export def fetch m array entry, k str gives int or fail do
+export def get m array entry, k str gives int or fail do
   m k slot_of to at
   at 0 lt if err.not_found fail end
   at m idx entry.value
 end
 
-export def holds m array entry, k str gives bool do m k slot_of 0 ge end
+export def has m array entry, k str gives bool do m k slot_of 0 ge end
 
 rem k is taken out; false when it was not there
-export def forget m array entry, k str gives bool do
+export def remove m array entry, k str gives bool do
   m k slot_of to at
   at 0 lt if false return end
   at m idx to r
@@ -71,13 +71,13 @@ export def forget m array entry, k str gives bool do
   true
 end
 
-export def size m array entry gives int do
+export def count m array entry gives int do
   0 to n
   m do to r r entry.state live eq if n 1 add to n end end each
   n
 end
 
-export def wipe m array entry do
+export def clear m array entry do
   m do to r empty r to entry.state  "" r to entry.key end each
 end
 

@@ -1,0 +1,2 @@
+rem refused
+def put n int gives int do n 1 add end

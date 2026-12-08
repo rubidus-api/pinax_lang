@@ -207,6 +207,8 @@ static bool number(pnx_lexer *lx, pnx_token *t) {
                 return fail_at(lx, start, "the real number cannot be read");
             t->real = negative ? -r.val : r.val;
             real = true;
+            if (peek(lx, i) == 'f' && !is_run(peek(lx, i + 1)))
+                return fail_at(lx, i, "f makes a float of a decimal number without an exponent; this one has an exponent");
         } else {
             if (dot)
                 return fail_at(lx, i, "a hexadecimal real needs a p exponent");
@@ -235,6 +237,14 @@ static bool number(pnx_lexer *lx, pnx_token *t) {
                 buf[n++] = (char)lx->source[i++];
             if (!digit_run(lx, &i, 10, buf, &n, sizeof buf))
                 return false;
+        }
+        // 1.5f, 2f (RFC-0064 Q4): a decimal number followed by f, and by nothing that runs on, is a float
+        if (peek(lx, i) == 'f' && !is_run(peek(lx, i + 1)) && !(peek(lx, i + 1) == '.' && !ends_here(lx, i + 1))) {
+            if (exp)
+                return fail_at(lx, i, "f makes a float of a decimal number without an exponent; this one has an exponent");
+            real = true;
+            exp = true; // read as a float below, not as a dec
+            ++i;
         }
         if (real && !exp) { // a decimal: the digits without the point, and how many follow it
             const uint32_t scale = n - dot_at - 1;

@@ -1,0 +1,5 @@
+rem refused
+use str .
+def f do
+  0 3 range 10 13 range zip do to b to a end each      rem one side at most is a range
+end

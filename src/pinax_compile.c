@@ -45,7 +45,7 @@ enum {
     STEM_JSON_I, STEM_JSON_M, // json.items, json.members (RFC-0051)
     STEM_SQL, // MODULE.rows of a host module (RFC-0051)
     STEM_TOML, STEM_MD, // toml.items, md.blocks (RFC-0051): open rails of several values, can fail
-    STEM_ZIP // two arrays or lists side by side (RFC-0050): entry.value is the first, c->zip_b the second
+    STEM_ZIP // two sides walked together (RFC-0050, RFC-0064 I4): c->zip_src, zip_kind, zip_t; a range side keeps its bounds below
 };
 enum { GK_SCALAR, GK_ARRAY, GK_LIST, GK_BUFFER, GK_INDEX, GK_QUEUE, GK_POOL, GK_TASKS };
 enum { L_PLAIN, L_OWNS, L_MOVED }; // what a local holds of a value that must be given exactly once
@@ -64,6 +64,7 @@ enum { USE_EACH, USE_FOLD, USE_TIMES, USE_COUNT, USE_ANY, USE_ALL, USE_FIRST, US
        USE_WITH, USE_BY }; // the last two: rex.with_match and rex.replace_by
 
 #define MAX_STACK 64
+#define MAX_PROBE 4 // maps that change the type of an element, nested in the blocks of each other
 #define PNX_REX_BUF (16u + 4096u * 8u + 1024u * 32u) // the largest program
 #define MAX_BLOCKS 32
 #define MAX_DEFERS 16
@@ -221,6 +222,7 @@ typedef struct block {
     tid      element;
     tid      acc_type;
     uint32_t floor_mark;
+    bool     bare_else;  // or_else without to: the body takes nothing from below its start (RFC-0064 I3)
     name     user;       // the combining word that follows the block
     uint8_t  stride, krev, rtmp; // rail adapters: 0xff when none
     uint32_t stubs;              // a rail that can fail: the jumps taken when its take failed
@@ -529,15 +531,23 @@ typedef struct comp {
     bool         json_has_path;
     uint8_t      el_n;      // the values an element of the rail has, and their types (RFC-0051)
     tid          el_t[3];
-    uint16_t     zip_b;     // zip: the second collection, and the type of its cells
-    tid          zip_t;
+    uint16_t     zip_src[2];  // zip (RFC-0050, RFC-0064 I4): each side's collection, its kind (ZS_...), the type of its
+    uint8_t      zip_kind[2]; // values, and for a range the register of its first value
+    tid          zip_t[2];
+    uint8_t      zip_lo[2];
     bool         ad_ok;     // the caller of stem_begin takes adapters (RFC-0050)
     bool         ad_any;    // ... and the rail had some: the registers below tell what they made
     uint8_t      ad_stride, ad_krev, ad_tmp; // a step's stride, the K of a reversed rail (index = K - cur), a place for that index
     uint8_t      loop_stride; // for loop_back: the register to add to cur, plus one; 0: none
     bool         pool_each; // the stem about to begin is walked by each, which may walk a pool
+    tid          walk_t;     // stem_begin: the type the rail walks; the element's type after the maps may differ (RFC-0064 I4)
+    name         probe_name; // the name the final block gives the element, seen by a map's block (the probe sees it too)
+    name         probe_acc;  // ... and the name fold gives its accumulator, which lies below the rail
     bool         in_defer;  // the body of a defer is being read
-    bool         leaving;   // the defers run because the word fails: the stack below them is dropped (RFC-0035)
+    bool         leaving;
+    uint32_t     probe_local;           // map_probe: the local standing for the final block's name (NONE: none)
+    uint8_t      n_probe;               // map_probe: the probes running, and the copies they keep
+    struct probe_save *probe[MAX_PROBE];   // the defers run because the word fails: the stack below them is dropped (RFC-0035)
     name         modules[MAX_MODULES]; // the names the source writes: `use rex as rx` opens rx
     name         module_real[MAX_MODULES]; // and the modules they stand for
     uint32_t     n_modules;

@@ -240,7 +240,9 @@ static bool definition(comp *c, bool is_test) {
         c->redefine_old = old;
         c->old_name = n;
         n = cname("(replaced)");
-    } else if (name_is_global(c, n) && !(find_fwd(c, n, NULL) && find_fwd(c, n, NULL)->index == NONE)) {
+    } else if (name_is_global(c, n) && !(find_fwd(c, n, NULL) && find_fwd(c, n, NULL)->index == NONE) &&
+               !(c->exporting && core_proc(n) && !find_word(c, n, NULL) && !find_fwd(c, n, NULL))) {
+        // an exported procedure may take the name of a core procedure (RFC-0064 I1); every other name stays refused
         return c->eval && find_word(c, n, NULL) ? type_error(c, "a procedure of this name is defined earlier in this text")
                                                 : defined_twice(c, n);
     }

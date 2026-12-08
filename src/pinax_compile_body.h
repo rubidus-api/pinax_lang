@@ -190,8 +190,25 @@ static bool path_word(comp *c, name module, name n) {
     if (name_is(module, "args")) // the words that read an args value (RFC-0049); the module needs no use
         return txw_word(c, 13, n);
     name real;
-    if (!module_of(c, module, &real)) // not a module in use: a field of a record
-        return field_access(c, false) && advance(c);
+    if (!module_of(c, module, &real)) {
+        // the source's own module name: one of its procedures (RFC-0064 I1, S1), the way other sources write it
+        const name self = c->module < c->srcmods.n ? ((const name *)c->srcmods.ptr)[c->module] : (name){0};
+        uint32_t   index;
+        if (self.length && name_eq(module, self) && find_word(c, n, &index)) {
+            const uint8_t inl = ((const wordsym *)c->words.ptr + index)->inl;
+            if (inl == INL_BLOCK)
+                return syntax(c, "this inline procedure takes a block written right before it: do ... end NAME");
+            if (inl) {
+                const pnx_token at = c->tok;
+                return advance(c) && inline_expand(c, index, NULL, at.line, at.column);
+            }
+            return call_word(c, &((const wordsym *)c->words.ptr + index)->sig, index);
+        }
+        const fwd *ahead = self.length && name_eq(module, self) ? find_fwd(c, n, &index) : NULL;
+        if (ahead)
+            return call_word(c, &ahead->sig, FWD_MARK | index);
+        return field_access(c, false) && advance(c); // not a module in use: a field of a record
+    }
     module = real;
     const uint32_t source = source_module(c, module);
     if (source != NONE)
@@ -265,8 +282,9 @@ static bool body_name(comp *c) {
         inl_ctx *x = active_ctx(c);
         if (x && x->kind == IN_BODY && x->block_name.length && name_eq(n, x->block_name)) // act call (RFC-0063)
             return inline_block(c, x);
-        if (name_is(n, "zip") && f->depth >= f->floor + 2 && f->stack[f->depth - 1].type == TY_COLL &&
-            f->stack[f->depth - 2].type == TY_COLL && !find_local(f, n) && find_global(c, n) == NONE)
+        if (name_is(n, "zip") && f->depth >= f->floor + 2 && !find_local(f, n) && find_global(c, n) == NONE &&
+            (f->stack[f->depth - 1].type == TY_COLL ||
+             (f->stack[f->depth - 1].type == TY_STEM && f->stack[f->depth - 1].op == STEM_RANGE)))
             return do_zip(c);
         if (f->depth > f->floor && adapter_id(n)) { // after a rail: skip, head, step, rev (RFC-0050)
             const tid top = f->stack[f->depth - 1].type;
@@ -307,7 +325,8 @@ static bool body_name(comp *c) {
         if (c->data_only)
             return syntax(c, "a data source calls no procedures; only literals, const names and stores");
         uint32_t index;
-        if (find_word(c, n, &index)) {
+        const bool core_named = core_proc(n); // a bare core name is the core's, though this source exports one (RFC-0064 I1)
+        if (!core_named && find_word(c, n, &index)) {
             const uint8_t inl = ((const wordsym *)c->words.ptr + index)->inl;
             if (inl == INL_BLOCK) // RFC-0063
                 return syntax(c, "this inline procedure takes a block written right before it: do ... end NAME");
@@ -319,7 +338,7 @@ static bool body_name(comp *c) {
         }
         if ((index = find_extern(c, n)) != NONE)
             return call_host(c, ((const externsym *)c->externs.ptr + index)->host);
-        const fwd *ahead = find_fwd(c, n, &index);
+        const fwd *ahead = core_named ? NULL : find_fwd(c, n, &index);
         if (ahead)
             return call_word(c, &ahead->sig, FWD_MARK | index);
         { // n u8, n low_u8 (RFC-0025)
@@ -548,6 +567,36 @@ static bool do_defer(comp *c) {
     return advance(c); // past the end of the defer
 }
 
+// 0 n range xs zip: an array or a list right after a range, when zip comes next (RFC-0064 I4)
+static bool range_then_zip(comp *c, const pnx_token *t) {
+    fn *f = c->f;
+    const entry top = f->stack[f->depth - 1];
+    if (top.op != STEM_RANGE || top.nad || (t->kind != PNX_T_NAME && t->kind != PNX_T_PATH) ||
+        (t->kind == PNX_T_NAME && find_local(f, tok_name(c))))
+        return false;
+    if (name_is(tok_name(c), "zip"))
+        return find_global(c, tok_name(c)) == NONE;
+    uint32_t g = NONE;
+    if (t->kind == PNX_T_PATH) { // MODULE.xs: a global of a source module in use
+        const name full = tok_name(c);
+        uint32_t dot = 0;
+        while (full.text[dot] != '.')
+            ++dot;
+        name real;
+        const uint32_t m = module_of(c, (name){full.text, dot}, &real) ? source_module(c, real) : NONE;
+        const name n = {full.text + dot + 1, full.length - dot - 1};
+        if (m != NONE && name_first(c, &c->ix_words, &c->words, sizeof(wordsym), n, 0, c->base.words, wordsym_from, (uint16_t)m) == NONE)
+            g = name_first(c, &c->ix_globals, &c->globals, sizeof(globalsym), n, 0, c->base.globals, globalsym_from, (uint16_t)m);
+    } else {
+        g = find_global(c, tok_name(c));
+    }
+    if (g == NONE || (gsym(c, g)->kind != GK_ARRAY && gsym(c, g)->kind != GK_LIST))
+        return false;
+    pnx_lexer peek = *c->lx;
+    pnx_token next;
+    return pnx_lex_next(&peek, &next) && next.kind == PNX_T_NAME && name_is((name){peek.source + next.start, next.length}, "zip");
+}
+
 static bool body_token(comp *c) {
     fn *f = c->f;
     if (c->see)
@@ -584,7 +633,7 @@ static bool body_token(comp *c) {
         !(t.kind == PNX_T_RESERVED && (t.word == PNX_KW_do || t.word == PNX_KW_def)) &&
         !(t.kind == PNX_T_NAME && (name_is(tok_name(c), "sum") || name_is(tok_name(c), "minimum") ||
                                    name_is(tok_name(c), "maximum") || adapter_id(tok_name(c)))) &&
-        !(t.kind == PNX_T_PATH && ends_with_word(tok_name(c), "join_into")))
+        !(t.kind == PNX_T_PATH && ends_with_word(tok_name(c), "join_into")) && !range_then_zip(c, &t))
         return type_error(c, "a rail is not a value: a block or a combining procedure takes it at once");
     // a pending condition survives only into the word that consumes it
     if (f->depth && f->stack[f->depth - 1].kind == E_COND) {

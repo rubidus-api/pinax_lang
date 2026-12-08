@@ -1,0 +1,7 @@
+rem run
+use io .
+use str .
+use counter .
+3 counter.put or_else to e end
+4 counter.put_twice or_else to e end
+counter.count str.to_str io.println

@@ -13,5 +13,5 @@ def parse_all a str, b str gives int or fail do
   "b" do (b, to total) b str.to_int or_fail to x  total x add to total end around or_fail
   total
 end
-"12" "30" parse_all or_else drop -1 end str.to_str io.println
-"12" "x3" parse_all or_else drop -1 end str.to_str io.println
+"12" "30" parse_all or_else -1 end str.to_str io.println
+"12" "x3" parse_all or_else -1 end str.to_str io.println

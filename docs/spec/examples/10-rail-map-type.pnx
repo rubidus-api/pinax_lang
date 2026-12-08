@@ -1,0 +1,7 @@
+rem run
+use io .
+use str .
+array temps int 5
+assign temps (12, -3, 7, -1, 20)
+temps do to t t 0 lt end map do to cold cold end count str.to_str io.println          rem int to bool
+"a bb ccc" str.words do to w w str.len end map sum str.to_str io.println              rem str to int, then sum

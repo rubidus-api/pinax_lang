@@ -1,0 +1,9 @@
+rem refused
+record pt
+  x int
+end
+list ps pt 4
+array ns int 4
+def f do
+  ns do to n 0 ps idx end map do to p end each      rem map gives no row
+end

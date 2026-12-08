@@ -807,7 +807,10 @@ static bool do_sum(comp *c) {
     c->ad_ok = true;
     if (!stem_begin(c, &kind, &cur, &lim, &src, &hidden, &element_type))
         return false;
+    const tid walk = c->walk_t;
     adapted ad;
+    if (kind == STEM_SQL) // it can fail while it is walked, and sum has no failure
+        return type_error(c, "a rail that can fail is taken by each: ... end each or_fail");
     if (element_type != TY_INT && element_type != TY_FLOAT && !is_dec(element_type))
         return type_error(c, "sum adds int, dec(N) or float values");
     if (!push_slot(c, element_type)) // a dec(N) sums to a dec(N)
@@ -822,15 +825,30 @@ static bool do_sum(comp *c) {
         f->stack[f->depth - 1].hidden = true;
     }
     const uint32_t element = blocks ? slot_of(c, f->depth - 1) : top_slot(c, BANK_I, 1);
+    uint32_t       fetch   = element; // a map that changes the type: the rail's element is taken into a local of its own
+    tid            ended   = walk;
+    if (walk != element_type) {
+        const local *l = new_local(c, (name){0}, walk);
+        if (!l)
+            return false;
+        fetch = l->reg;
+    }
     if (emit(c, PNX_ABX(PNX_LOADI, acc, 0)) == NONE || !settle_all(c) || !ab_init(c, &ab))
         return false;
     const uint32_t head = f->code.n;
-    if (emit(c, PNX_ABC(PNX_JLT, cur, lim, 1)) == NONE || !jump_later(c, &exits) || !adapted_cursor(c, cur, &ad))
+    const bool     open = stem_takes(kind); // str.words ... map: the pieces are taken until none is left
+    if (open) {
+        if (!ab_pre(c, &ab, &exits) || !stem_take(c, kind, fetch, src, cur, lim) || !jump_later(c, &exits))
+            return false;
+        ad = (adapted){0};
+    } else if (emit(c, PNX_ABC(PNX_JLT, cur, lim, 1)) == NONE || !jump_later(c, &exits) || !adapted_cursor(c, cur, &ad)) {
         return false;
+    }
     if (kind == STEM_RANGE && !ad.any && !blocks) {
         if (emit(c, PNX_ABC(PNX_ADD, acc, acc, cur)) == NONE)
             return false;
-    } else if (!stem_element(c, kind, element, ad.ecur, src) || (blocks && !ab_run(c, &ab, element, element_type, &skipped, &exits)) ||
+    } else if ((!open && !stem_element(c, kind, fetch, ad.ecur, src)) ||
+               (blocks && !ab_run(c, &ab, fetch, &ended, element, element_type, &skipped, &exits)) ||
                (element_type == TY_FLOAT // from the first to the last, each addition rounded once (D0113); 0 is +0.0
                     ? emit(c, PNX_ABC(PNX_FLOP, acc, acc, element)) == NONE || emit(c, PNX_FL_ADD) == NONE
                     : emit(c, PNX_ABC(PNX_ADD, acc, acc, element)) == NONE)) {
@@ -838,7 +856,7 @@ static bool do_sum(comp *c) {
     }
     land(c, &skipped);
     c->loop_stride = ad.stride;
-    if (!loop_back(c, head, cur, 1))
+    if (!loop_back(c, head, cur, open ? 0 : 1))
         return false;
     land(c, &exits);
     f->depth -= (uint32_t)hidden + 1 + blocks;

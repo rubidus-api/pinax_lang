@@ -22,8 +22,8 @@ def consumer do
   end
 end
 def demo do
-  ref producer workers spawn or_else drop return end drop
-  ref consumer workers spawn or_else drop return end drop
+  ref producer workers spawn or_else return end drop
+  ref consumer workers spawn or_else return end drop
   workers run_all
 end
 demo

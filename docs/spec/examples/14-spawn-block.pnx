@@ -1,3 +1,3 @@
 rem refused
 tasks workers 2
-def start do def n int do n drop end workers spawn or_else drop return end drop end
+def start do def n int do n drop end workers spawn or_else return end drop end

@@ -13,4 +13,4 @@ def fill_some do
 end
 try_three or_else to e args "try_three failed: " e err_text . cat io.println end
 fill_some
-"x" str.to_int or_else drop 0 end str.to_str io.println     rem or_else: a value in its place
+"x" str.to_int or_else 0 end str.to_str io.println     rem or_else: a value in its place

@@ -1,0 +1,6 @@
+rem refused
+use str .
+array ns int 3
+def f do
+  ns do to n n str.to_str end map do to s end each      rem map gives no str
+end
