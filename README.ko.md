@@ -152,8 +152,8 @@ script.pnx` 는 스크립트가 쓴 것을 알려 주어 블록의 크기를 정
 
 ## 문서
 
-- [Pinax 매뉴얼](https://rubidus-api.github.io/pinax_lang/manual/html-ko/): 첫 프로그램부터 C 프로그램에 넣기까지,
-  돌아가는 예제와 거절되는 예제와 함께 배우는 책입니다([영어판](https://rubidus-api.github.io/pinax_lang/manual/html-en/)).
+- [Pinax 매뉴얼](https://rubidus-api.github.io/pinax_lang/ko/manual/): 첫 프로그램부터 C 프로그램에 넣기까지,
+  돌아가는 예제와 거절되는 예제와 함께 배우는 책입니다([영어판](https://rubidus-api.github.io/pinax_lang/en/manual/)).
 - [Pinax 표준](docs/spec/md-ko/README.md): 언어의 정의입니다. 구문, 제약, 의미, 결함과 모든 진단을 번호 붙은 조항으로
   적었습니다([영어판](docs/spec/md-en/README.md)).
 

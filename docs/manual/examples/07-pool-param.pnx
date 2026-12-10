@@ -1,0 +1,27 @@
+rem run
+use io .
+record item
+  name str 12
+  count int
+end
+pool fruit item 4
+index fruit_by fruit item.name
+pool veg item 4
+index veg_by veg item.name
+def count_in p pool item, ix index p item.name, name str or fail do
+  name ix has not if
+    p alloc or_fail to r
+    name r to item.name
+    r ix insert or_fail
+  end
+  name ix lookup or_fail to r
+  r item.count 1 add r to item.count
+end
+def total p pool item gives int do 0 to n  p do to r n r item.count add to n end each  n end
+def count_of p pool item, ix index p item.name, name str gives int do name ix lookup or_else to e 0 return end item.count end
+fruit fruit_by "pear" count_in or_else to e end
+fruit fruit_by "fig" count_in or_else to e end
+fruit fruit_by "pear" count_in or_else to e end
+veg veg_by "leek" count_in or_else to e end
+args "fruit " fruit total ", veg " veg total . cat io.println
+args "pear " fruit fruit_by "pear" count_of ", leek " veg veg_by "leek" count_of ", kiwi " fruit fruit_by "kiwi" count_of . cat io.println

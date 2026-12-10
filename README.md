@@ -156,8 +156,8 @@ states at once with `pinax_share`, without a copy; several processes map one fil
 
 ## Documentation
 
-- [The Pinax Manual](https://rubidus-api.github.io/pinax_lang/manual/html-en/): the language from the first program to
-  embedding it in C, with running and refused examples ([Korean original](https://rubidus-api.github.io/pinax_lang/manual/html-ko/)).
+- [The Pinax Manual](https://rubidus-api.github.io/pinax_lang/en/manual/): the language from the first program to
+  embedding it in C, with running and refused examples ([Korean original](https://rubidus-api.github.io/pinax_lang/ko/manual/)).
 - [The Pinax Standard](docs/spec/md-en/README.md): the definition in numbered clauses: syntax, constraints,
   semantics, faults and every diagnostic ([Korean original](docs/spec/md-ko/README.md)).
 

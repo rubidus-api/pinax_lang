@@ -1956,7 +1956,7 @@ static bool builtin(comp *c, const struct builtin *w) {
         --f->depth;
         if (!settle_all(c))
             return false;
-        const tid row = ((const globalsym *)c->globals.ptr + g->table)->type;
+        const tid row = gsym(c, g->table)->type; // through a parameter: a row of the table it names (RFC-0065)
         return emit_g(c, key->is_str ? PNX_IXGETS : PNX_IXGET, top_slot(c, BANK_I, 1), ra, gi) != NONE &&
                guard_op(c, row);
     }
@@ -1969,7 +1969,7 @@ static bool builtin(comp *c, const struct builtin *w) {
             return false;
         if (g->kind != GK_INDEX)
             return type_error(c, "this procedure takes a row and the name of an index: row by_name insert");
-        if (f->stack[f->depth - 1].type != ((const globalsym *)c->globals.ptr + g->table)->type)
+        if (f->stack[f->depth - 1].type != gsym(c, g->table)->type)
             return type_error(c, "the row belongs to another table than the index");
         if (!settle(c, f->depth - 1))
             return false;

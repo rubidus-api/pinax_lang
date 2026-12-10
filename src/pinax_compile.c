@@ -349,9 +349,10 @@ typedef struct dtype {
 // A reference to a collection (RFC-0018): its kind and what its cells hold. One type per kind
 // and contents.
 typedef struct rtype {
-    uint8_t  kind;   // GK_ARRAY, GK_LIST, GK_QUEUE, GK_BUFFER
-    uint8_t  strcap; // cells of str(N): N
-    tid      cell;   // TY_INT, TY_BOOL, TY_ERR, TY_STR or a row type; TY_NONE for records and buffers
+    uint8_t  kind;   // GK_ARRAY, GK_LIST, GK_QUEUE, GK_BUFFER, GK_POOL, GK_INDEX (RFC-0065)
+    uint8_t  strcap; // cells of str(N): N; of an index, the place of its table among the parameters
+    tid      cell;   // TY_INT, TY_BOOL, TY_ERR, TY_STR or a row type; TY_NONE for records and buffers; of an
+                     // index, its key field, counted from the record's first (the size stays: images, D0140)
     uint32_t record; // NONE, or the record a row holds
 } rtype;
 
@@ -921,7 +922,8 @@ static name type_name(const comp *c, tid type) {
         return cname(narrow_names[type - TY_NARROW]);
     if (is_ref(type)) {
         const uint8_t kind = ((const rtype *)c->rtypes.ptr + (type - TY_REF))->kind;
-        return cname(kind == GK_ARRAY ? "array" : kind == GK_LIST ? "list" : kind == GK_QUEUE ? "queue" : "buffer");
+        return cname(kind == GK_ARRAY ? "array" : kind == GK_LIST ? "list" : kind == GK_QUEUE ? "queue"
+                   : kind == GK_POOL ? "pool" : kind == GK_INDEX ? "index" : "buffer");
     }
     if (type >= TY_REFROW && is_row(type)) { // a row of the table a parameter names: the parameter's name
         const local *l = ref_local(c, type - TY_REFROW);
@@ -968,7 +970,8 @@ static tid type_of_name(const comp *c, name n) {
     if (basic != TY_NONE)
         return basic;
     const local *l = c->f ? find_local(c->f, n) : NULL; // a parameter that names a table: a row of it (RFC-0018)
-    if (l && is_ref(l->type) && ((const rtype *)c->rtypes.ptr + (l->type - TY_REF))->record != NONE)
+    if (l && is_ref(l->type) && ((const rtype *)c->rtypes.ptr + (l->type - TY_REF))->record != NONE &&
+        ((const rtype *)c->rtypes.ptr + (l->type - TY_REF))->kind != GK_INDEX)
         return (tid)(TY_REFROW + l->reg);
     if (name_is(n, "regex") && module_used(c, cname("rex"))) // the type of the module rex, seen where it is used
         return TY_REGEX;
@@ -1002,6 +1005,11 @@ static tid type_of_name(const comp *c, name n) {
 
 // The type of blocks with effect `s`: one number per effect (names of parameters do not count).
 static bool block_type(comp *c, const sig *s, tid *out) {
+    for (uint32_t k = 0; k < s->n_in; ++k) { // RFC-0065 (D0138 3): words only, for now
+        if (is_ref(s->in[k]) && (((const rtype *)c->rtypes.ptr + (s->in[k] - TY_REF))->kind == GK_POOL ||
+                                 ((const rtype *)c->rtypes.ptr + (s->in[k] - TY_REF))->kind == GK_INDEX))
+            return type_error(c, "a pool or an index is taken by a procedure only, not by a block value, a proc type or an inline procedure");
+    }
     const sig *all = c->btypes.ptr;
     for (uint32_t k = 0; k < c->btypes.n; ++k) {
         bool same = all[k].n_in == s->n_in && all[k].n_out == s->n_out && all[k].fails == s->fails;
@@ -1040,18 +1048,65 @@ static bool dec_scale(comp *c, tid *out) {
 }
 
 static bool ref_word(const comp *c) {
-    return is_word(c, PNX_KW_array) || is_word(c, PNX_KW_list) || is_word(c, PNX_KW_queue) || is_word(c, PNX_KW_buffer);
+    return is_word(c, PNX_KW_array) || is_word(c, PNX_KW_list) || is_word(c, PNX_KW_queue) || is_word(c, PNX_KW_buffer) ||
+           is_word(c, PNX_KW_pool) || is_word(c, PNX_KW_index);
 }
 
-// array T, list T, queue T or buffer, a parameter that takes a collection (RFC-0018); the current
-// token is the kind.
-static bool parse_ref(comp *c, tid *out) {
+static uint32_t     find_record(const comp *c, name n);
+static const field *find_field(const comp *c, uint32_t r, name n);
+
+// index T RECORD.FIELD (RFC-0065): an index over T, a pool, array or list of records taken by a parameter written
+// before it; the current token is T. `in` and `names` are the parameters read so far.
+static bool parse_index_ref(comp *c, rtype *r, const sig *in, const name *names) {
+    static const char before[] = "an index parameter names a pool, array or list parameter written before it: ix index p RECORD.FIELD";
+    uint32_t at = NONE;
+    for (uint32_t k = 0; c->tok.kind == PNX_T_NAME && k < in->n_in; ++k) {
+        if (names[k].length && name_eq(names[k], tok_name(c)))
+            at = k;
+    }
+    const rtype *t = at != NONE && is_ref(in->in[at]) ? (const rtype *)c->rtypes.ptr + (in->in[at] - TY_REF) : NULL;
+    if (!t || t->record == NONE || (t->kind != GK_POOL && t->kind != GK_ARRAY && t->kind != GK_LIST))
+        return type_error(c, before);
+    if (!advance(c))
+        return false;
+    if (c->tok.kind != PNX_T_PATH)
+        return syntax(c, "the key of an index is written record.field");
+    const name path = tok_name(c);
+    uint32_t dot = 0;
+    while (path.text[dot] != '.')
+        ++dot;
+    const field *key = find_record_any(c, (name){path.text, dot}) == t->record
+                           ? find_field(c, t->record, (name){path.text + dot + 1, path.length - dot - 1})
+                           : NULL;
+    if (!key)
+        return type_error(c, "the key is a field of the record the table holds");
+    if (key->type != TY_INT && key->type != TY_STR && !is_narrow(key->type))
+        return type_error(c, "the key of an index is an integer field or a str(N) field");
+    r->record = t->record;
+    r->strcap = (uint8_t)at;
+    r->cell = (tid)((uint32_t)(key - (const field *)c->fields.ptr) - ((const record *)c->records.ptr + t->record)->first);
+    return advance(c);
+}
+
+// array T, list T, queue T, buffer, pool RECORD or index T RECORD.FIELD: a parameter that takes a collection
+// (RFC-0018, RFC-0065); the current token is the kind.
+static bool parse_ref(comp *c, tid *out, const sig *in, const name *names) {
     rtype r = {.kind = is_word(c, PNX_KW_array) ? GK_ARRAY : is_word(c, PNX_KW_list) ? GK_LIST
-                     : is_word(c, PNX_KW_queue) ? GK_QUEUE : GK_BUFFER,
+                     : is_word(c, PNX_KW_queue) ? GK_QUEUE : is_word(c, PNX_KW_pool) ? GK_POOL
+                     : is_word(c, PNX_KW_index) ? GK_INDEX : GK_BUFFER,
                .record = NONE};
     if (!advance(c))
         return false;
-    if (r.kind != GK_BUFFER) {
+    if (r.kind == GK_INDEX) {
+        if (!parse_index_ref(c, &r, in, names))
+            return false;
+    } else if (r.kind == GK_POOL) { // pool RECORD
+        r.record = c->tok.kind == PNX_T_NAME ? find_record_any(c, tok_name(c)) : NONE;
+        if (r.record == NONE)
+            return type_error(c, "a pool parameter says the record its rows hold: p pool RECORD");
+        if (!advance(c))
+            return false;
+    } else if (r.kind != GK_BUFFER) {
         if (c->tok.kind != PNX_T_NAME)
             return syntax(c, "a collection parameter says what it holds: list int, array city, queue int");
         r.record = find_record_any(c, tok_name(c));
@@ -1166,7 +1221,7 @@ static bool parse_sig(comp *c, sig *s, pnx_word_id stop) {
                 if (outputs || owned)
                     return type_error(c, outputs ? "a procedure gives no collection; it takes one as a parameter"
                                                  : "a collection parameter is not owned");
-                if (!parse_ref(c, &t))
+                if (!parse_ref(c, &t, s, in_names))
                     return false;
             } else {
                 return name_due(c, "a parameter is a type, or a name and a type");
@@ -1277,14 +1332,26 @@ static bool sig_text(const comp *c, const sig *s, char *out, size_t cap) {
             const name tn = type_name(c, kt);
             if (k)
                 PUT(", ", 2);
-            if (is_ref(kt)) { // list int, array city, queue bool, list str(8), buffer
+            if (is_ref(kt)) { // list int, array city, queue bool, list str(8), buffer, pool e, index p e.k
                 const rtype *r = (const rtype *)c->rtypes.ptr + (kt - TY_REF);
                 if (pn.length) {
                     PUT(pn.text, pn.length);
                     PUT(" ", 1);
                 }
                 PUT(tn.text, tn.length);
-                if (r->kind != GK_BUFFER) {
+                if (r->kind == GK_INDEX) { // the table's parameter by name, and the key field
+                    const name   tp  = sig_in_name(s, r->strcap);
+                    const record *rc = (const record *)c->records.ptr + r->record;
+                    const name   fn_ = ((const field *)c->fields.ptr + rc->first + r->cell)->name;
+                    if (!tp.length)
+                        return false;
+                    PUT(" ", 1);
+                    PUT(tp.text, tp.length);
+                    PUT(" ", 1);
+                    PUT(rc->name.text, rc->name.length);
+                    PUT(".", 1);
+                    PUT(fn_.text, fn_.length);
+                } else if (r->kind != GK_BUFFER) {
                     const name cn = r->record != NONE ? ((const record *)c->records.ptr + r->record)->name
                                                       : type_name(c, r->cell);
                     PUT(" ", 1);

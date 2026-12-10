@@ -139,6 +139,7 @@ static const char *const public_paths[] = {
     ".gitignore", "README.md", "README.ko.md", "LICENSE", "nob.c", "include/", "src/", "vendor/",
     "docs/spec/", "docs/manual/", "docs/tools/", // the standard and the manual (Korean and English)
     "docs/playground/", "docs/.nojekyll", // the playground (the Pages front page is made at publication)
+    "docs/icon/", // the icon at every size and the favicon
     "benchmarks/", // programs that measure Pinax against Lua and LuaJIT (not part of the product)
 };
 

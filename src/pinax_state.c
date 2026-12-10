@@ -261,6 +261,7 @@ bool pnx_signature_counts(const char *sig, pnx_counts *out) {
         return false;
     bool results = false;
     unsigned tokens = 0;        // names seen in the parameter being read
+    unsigned most = 3;          // [name] [owned] type; [name] index T RECORD.FIELD is four (RFC-0065)
     const char *type = NULL;    // its last name is the type
     size_t type_len = 0;
     for (;;) {
@@ -269,11 +270,16 @@ bool pnx_signature_counts(const char *sig, pnx_counts *out) {
         const char *start = p;
         while (is_name_char(*p))
             ++p;
+        if (most == 4 && *p == '.' && p > start && is_name_char(p[1])) // the key of an index: RECORD.FIELD
+            for (++p; is_name_char(*p);)
+                ++p;
         size_t len = (size_t)(p - start);
         bool is_gives = len && token_is(start, len, "gives");
         bool is_or = len && token_is(start, len, "or");
         if (len && !is_gives && !is_or) {
-            if (++tokens > 3)
+            if (tokens < 2 && token_is(start, len, "index"))
+                most = 4;
+            if (++tokens > most)
                 return false;
             type = start;
             type_len = len;
@@ -292,6 +298,7 @@ bool pnx_signature_counts(const char *sig, pnx_counts *out) {
                 return false;
             ++*slot;
             tokens = 0;
+            most = 3;
         }
         if (is_gives) {
             if (results)
@@ -346,11 +353,15 @@ bool pnx_signature_widths(const char *sig, uint8_t args[PNX_MAX_WIDTHS], uint8_t
         const char *start = p;
         while (is_name_char(*p))
             ++p;
+        if (coll && *p == '.' && p > start && is_name_char(p[1])) // the key of an index parameter: RECORD.FIELD
+            for (++p; is_name_char(*p);)
+                ++p;
         const size_t len = (size_t)(p - start);
         const bool is_gives = len && token_is(start, len, "gives"), is_or = len && token_is(start, len, "or");
         if (len && !is_gives && !is_or) {
             ++tokens;
-            coll = coll || token_is(start, len, "list") || token_is(start, len, "array") || token_is(start, len, "queue");
+            coll = coll || token_is(start, len, "list") || token_is(start, len, "array") || token_is(start, len, "queue") ||
+                   token_is(start, len, "pool") || token_is(start, len, "index");
             type = start;
             type_len = len;
             if (!sig_base(&p, &type, &type_len))
@@ -387,6 +398,29 @@ bool pnx_signature_widths(const char *sig, uint8_t args[PNX_MAX_WIDTHS], uint8_t
         }
     }
     return true;
+}
+
+// A word run by the host (RFC-0065): an input `index T RECORD.FIELD` is refused. The compiler checks at every call in
+// the program that the index is over the table given for T; the host has no number of an index (pinax_global_find
+// gives none), and a guessed one is not checked against the text of the signature. `index` is a word of the language,
+// so as a whole word among the inputs it is the type of one.
+static bool takes_index(const char *sig) {
+    const char *p = sig;
+    while (*p && *p != '(')
+        ++p;
+    while (*p) {
+        while (*p && !is_name_char(*p))
+            ++p;
+        const char *start = p;
+        while (is_name_char(*p))
+            ++p;
+        const size_t len = (size_t)(p - start);
+        if (!len || token_is(start, len, "gives") || token_is(start, len, "or"))
+            return false;
+        if (token_is(start, len, "index"))
+            return true;
+    }
+    return false;
 }
 
 // The widths of a host word's narrow results, kept with it (RFC-0025).
@@ -922,7 +956,7 @@ static const char *check_word(const pinax_state *st, uint32_t index, span range,
         case PNX_GETG: case PNX_SETG: want = PNX_G_INT; global = bx; break;
         case PNX_AGET: case PNX_ASET: want = PNX_G_ARRAY; global = c; break; // or a list, below
         case PNX_GLEN: case PNX_GCLEAR: want = PNX_G_COUNT + 1; global = bx; break; // any collection
-        case PNX_GCAP: want = PNX_G_COUNT + 2; global = bx; break; // any collection or a buffer
+        case PNX_GCAP: want = PNX_G_COUNT + 2; global = bx; break; // any collection, a buffer, a pool or an index
         case PNX_ADDROW: want = PNX_G_ROWS; global = bx; break;
         case PNX_BCAT: case PNX_BCATI: case PNX_BTRUNC: want = PNX_G_BUFFER; global = bx; break;
         case PNX_QPUT: case PNX_QTAKE: case PNX_QPEEK: case PNX_QWTAKE: case PNX_QWPUT: want = PNX_G_QUEUE; global = bx; break;
@@ -993,20 +1027,21 @@ static const char *check_word(const pinax_state *st, uint32_t index, span range,
                             (want == PNX_G_TABLE && (kind == PNX_G_ROWS || (kind == PNX_G_POOL && op != PNX_ROW && op != PNX_ROWW))) ||
                             (want == PNX_G_COUNT + 1 && kind != PNX_G_INT && kind != PNX_G_BUFFER &&
                              kind != PNX_G_INDEX && kind != PNX_G_TASKS) ||
-                            (want == PNX_G_COUNT + 2 && kind != PNX_G_INT && kind != PNX_G_INDEX && kind != PNX_G_TASKS &&
-                             kind != PNX_G_POOL);
+                            (want == PNX_G_COUNT + 2 && kind != PNX_G_INT && kind != PNX_G_TASKS); // GCAP: a pool or index
+                                                                     // parameter's capacity too (RFC-0065)
             if (!ok)
                 return "code: global of the wrong kind";
             if (!selected && pnx_writes_global(op) && st->globals[global].shared)
                 return "code: a shared global is written";
-            if (selected && (want == PNX_G_INDEX || want == PNX_G_POOL || want == PNX_G_TASKS))
+            if (selected && want == PNX_G_TASKS)
                 return "code: this global cannot be chosen by a reference";
-            if (op == PNX_IXPUTO && st->globals[st->globals[global].key & 0xfffu].kind != PNX_G_POOL)
+            // a chosen pool or index (RFC-0065): what its table and key are is checked when it runs
+            if (!selected && op == PNX_IXPUTO && st->globals[st->globals[global].key & 0xfffu].kind != PNX_G_POOL)
                 return "code: a row given back to a pool the index is not over";
-            if (((op == PNX_IXGET || op == PNX_IXGETW || op == PNX_IXHAS || op == PNX_IXHASW) &&
-                 st->globals[global].key_is_str) ||
-                ((op == PNX_IXGETS || op == PNX_IXGETSW || op == PNX_IXHASS || op == PNX_IXHASSW) &&
-                 !st->globals[global].key_is_str))
+            if (!selected && (((op == PNX_IXGET || op == PNX_IXGETW || op == PNX_IXHAS || op == PNX_IXHASW) &&
+                               st->globals[global].key_is_str) ||
+                              ((op == PNX_IXGETS || op == PNX_IXGETSW || op == PNX_IXHASS || op == PNX_IXHASSW) &&
+                               !st->globals[global].key_is_str)))
                 return "code: key of the wrong kind for this index";
         }
         if (sorts) { // RFC-0030: what is sorted, by what, and room for it in the work area
@@ -2093,8 +2128,10 @@ pinax_err pnx_load_container(pinax_state *st, pinax_str bytecode) {
     if (bytecode.len < sizeof h)
         return fail(st, PINAX_ERR_FORMAT, "bytecode: too short");
     __builtin_memcpy(&h, bytecode.ptr, sizeof h);
-    // only this version: a container of 5 or 4 holds a procedure value as the number of its word, and this one as that plus one (RFC-0055)
-    if (__builtin_memcmp(h.magic, PNX_MAGIC, 4) != 0 || h.version != PNX_CONTAINER_VERSION || h.order != PNX_ORDER_MARK)
+    // this version and 8, which differs only in that no GSEL chose a pool or an index (RFC-0065): a container of 5 or 4
+    // holds a procedure value as the number of its word, and these as that plus one (RFC-0055)
+    if (__builtin_memcmp(h.magic, PNX_MAGIC, 4) != 0 || (h.version != PNX_CONTAINER_VERSION && h.version != 8) ||
+        h.order != PNX_ORDER_MARK)
         return fail(st, PINAX_ERR_FORMAT, "bytecode: not a container of this version and byte order");
     const pnx_head base = st->head ? *st->head : (pnx_head){0};
     if (h.base_words != base.n_words || h.base_globals != base.n_globals || h.base_imports != base.n_imports ||
@@ -3863,6 +3900,8 @@ pinax_err pinax_run(pinax_state *st, pinax_word word, const pinax_args *args) {
     const pnx_counts n = st->word_counts[word];
     if ((n.int_args && !(args && args->i)) || (n.str_args && !(args && args->s)))
         return fail(st, PINAX_ERR_ARGUMENT, "arguments missing");
+    if (takes_index(rec->signature))
+        return fail(st, PINAX_ERR_ARGUMENT, "a procedure that takes an index is called from the program, not by the host");
     if (n.int_args) { // an argument of a narrow type must be a value of it (RFC-0025)
         uint8_t aw[PNX_MAX_WIDTHS], rw[PNX_MAX_WIDTHS];
         if (pnx_signature_widths(rec->signature, aw, rw)) {
@@ -3871,6 +3910,7 @@ pinax_err pinax_run(pinax_state *st, pinax_word word, const pinax_args *args) {
                     return fail(st, PINAX_ERR_ARGUMENT, "an argument lies outside the range of its narrow integer type");
             }
         }
+
     }
     if (st->host_cur)
         return run_nested(st, word, args);
@@ -4887,7 +4927,7 @@ static_assert(sizeof(pnx_image_head) == 64, "the head of an image keeps the stat
 // and texts depend on: a build that differs in any of them refuses the image. The standard modules
 // the build holds are among them (D0122): an image is not checked instruction by instruction as a
 // container is, so a build without json must not open one whose code may call it.
-static uint64_t image_layout(void) {
+static uint64_t image_layout(uint32_t container) {
     uint64_t built = 0;
     for (uint32_t m = 7; m <= 12; ++m)
         built |= (uint64_t)pnx_module_built(m) << m;
@@ -4897,7 +4937,7 @@ static uint64_t image_layout(void) {
                               offsetof(pinax_state, symbols), sizeof(pnx_symbols), offsetof(pinax_state, handles),
                               offsetof(pinax_state, counts),
                               offsetof(pinax_state, globals), offsetof(pinax_state, main), offsetof(pnx_task, ctx),
-                              offsetof(pnx_global, own), offsetof(pnx_global, shared), offsetof(pnx_host, fn), PNX_OP_COUNT, PNX_CONTAINER_VERSION,
+                              offsetof(pnx_global, own), offsetof(pnx_global, shared), offsetof(pnx_host, fn), PNX_OP_COUNT, container,
                               PINAX_FORMAT, pnx_static_len, PNX_SEG_COUNT, PNX_MAX_STORES, PNX_MAX_HANDLE_TYPES, built};
     uint64_t hash = 0xcbf29ce484222325u;
     for (size_t k = 0; k < sizeof parts / sizeof parts[0]; ++k)
@@ -4908,7 +4948,7 @@ static uint64_t image_layout(void) {
 // ---- exported code (RFC-0028) -------------------------------------------------------------
 
 uint64_t pnx_native_hash(const pinax_state *st, uint32_t n_code, uint32_t n_words) {
-    uint64_t hash = image_layout();
+    uint64_t hash = image_layout(PNX_CONTAINER_VERSION);
 #if defined(PINAX_BUDGET_EACH)
     hash = (hash ^ 0x45414348u) * 0x100000001b3u; // a build that charges every instruction counts otherwise
 #endif
@@ -5003,7 +5043,7 @@ pinax_err pinax_image_save(const pinax_state *st, pinax_mem out, size_t *written
     if (out.len < size)
         return PINAX_ERR_NO_ROOM;
     const pnx_image_head head = {.magic = {'P', 'N', 'X', 'I'}, .format = PINAX_FORMAT, .order = PNX_ORDER_MARK,
-                                 .head_bytes = sizeof head, .layout = image_layout(), .used = st->used,
+                                 .head_bytes = sizeof head, .layout = image_layout(PNX_CONTAINER_VERSION), .used = st->used,
                                  .base = (uint64_t)(uintptr_t)st->block, .block_len = st->block_len};
     __builtin_memcpy(out.ptr, &head, sizeof head);
     __builtin_memmove((uint8_t *)out.ptr + sizeof head, st->block, st->used);
@@ -5064,7 +5104,8 @@ pinax_err pinax_image_open(pinax_mem block, pinax_str image, const pinax_config 
         return PINAX_ERR_FORMAT;
     __builtin_memcpy(&head, image.ptr, sizeof head);
     if (__builtin_memcmp(head.magic, "PNXI", 4) != 0 || head.format != PINAX_FORMAT || head.order != PNX_ORDER_MARK ||
-        head.head_bytes != sizeof head || head.layout != image_layout() || head.used < sizeof(pinax_state) ||
+        head.head_bytes != sizeof head || // an image of container 8 (0.42.0, 0.43.0) opens too: its code chose no pool or index
+        (head.layout != image_layout(PNX_CONTAINER_VERSION) && head.layout != image_layout(8)) || head.used < sizeof(pinax_state) ||
         head.used > image.len - sizeof head || image.len - sizeof head != head.used)
         return PINAX_ERR_FORMAT;
     const size_t used = (size_t)head.used;

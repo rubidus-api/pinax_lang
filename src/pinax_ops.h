@@ -3173,16 +3173,21 @@ PNX_INLINE int pnx_index_get(pinax_state *st, const pnx_global *x, const uint8_t
     *out = pnx_index_row(st, x, row);
     return PNX_R_OK;
 }
+// A chosen index (RFC-0065): the loader could not see its key, so its kind is checked here.
+#define PNX_IX_KEY_IS(g, str_key) if (x == PNX_GSELECTED && (g)->key_is_str != (str_key)) return PINAX_ERR_STATE
 PNX_OP(IXGET) {
+    PNX_IX_KEY_IS(&st->globals[st->gsel], false);
     uint8_t key[8];
     __builtin_memcpy(key, &R[OP_B(w)], 8);
     return pnx_index_get(st, &st->globals[PNX_GX(st, x)], key, 8, &R[OP_A(w)]);
 }
 PNX_OP(IXGETS) {
+    PNX_IX_KEY_IS(&st->globals[st->gsel], true);
     const pnx_scell s = S[OP_B(w)];
     return pnx_index_get(st, &st->globals[PNX_GX(st, x)], pnx_view_bytes(st, s), s.length, &R[OP_A(w)]);
 }
 PNX_OP(IXHAS) {
+    PNX_IX_KEY_IS(&st->globals[st->gsel], false);
     uint8_t key[8];
     __builtin_memcpy(key, &R[OP_B(w)], 8);
     bool found;
@@ -3191,6 +3196,7 @@ PNX_OP(IXHAS) {
     return PNX_R_OK;
 }
 PNX_OP(IXHASS) {
+    PNX_IX_KEY_IS(&st->globals[st->gsel], true);
     const pnx_scell s = S[OP_B(w)];
     bool found;
     (void)pnx_index_find(st, &st->globals[PNX_GX(st, x)], pnx_view_bytes(st, s), s.length, &found);
@@ -3267,6 +3273,8 @@ PNX_INLINE void pnx_pool_give(pinax_state *st, uint32_t gi, uint64_t row) {
 }
 PNX_OP(IXPUTO) { // a row just taken: when it does not go in, it goes back to its pool
     const pnx_global *ix = &st->globals[PNX_GX(st, OP_BX(w))];
+    if (OP_BX(w) == PNX_GSELECTED && st->globals[ix->key & 0xfffu].kind != PNX_G_POOL) // a chosen index (RFC-0065)
+        return PINAX_ERR_STATE;
     uint32_t row;
     const int bad = pnx_index_row_of(st, ix, R[OP_A(w)], &row);
     if (bad)

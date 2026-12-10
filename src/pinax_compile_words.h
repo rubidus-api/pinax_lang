@@ -577,8 +577,22 @@ static bool make_room(comp *c, uint32_t p) {
 
 // `lent`: the word called is known here and checked when the source is read: a shared
 // collection may go to a parameter it only reads (call_word records the site).
+// An index given to `index T RECORD.FIELD` (RFC-0065): over exactly the table given for T, by that field. A global
+// index names its table; an index a parameter takes names the caller's parameter its own signature pairs it with.
+static bool index_pairs(comp *c, const rtype *r, const entry *ix, const entry *table) {
+    const globalsym *g = gsym(c, (uint32_t)ix->value);
+    const uint32_t over = g->kind == GK_INDEX ? g->table : NONE, key = g->kind == GK_INDEX ? g->key : NONE;
+    if (g->kind != GK_INDEX || table->type != TY_COLL || over == NONE || over != (uint32_t)table->value ||
+        key != ((const record *)c->records.ptr + r->record)->first + r->cell)
+        return type_error(c, "the index given here is not over the table given for its table parameter, or has another key field");
+    return true;
+}
+
 static bool call_args(comp *c, const sig *s, uint32_t base[2], bool lent) {
     fn *f = c->f;
+    entry given[MAX_PARAMS]; // as given: an index is checked against its table, which is retyped before it
+    for (uint32_t k = 0; k < s->n_in && f->depth - f->floor >= s->n_in; ++k)
+        given[k] = f->stack[f->depth - s->n_in + k];
     for (uint32_t k = 0; k < s->n_in && f->depth - f->floor >= s->n_in; ++k) {
         if (s->in[k] == TY_BUF) { // a buffer goes to a host word as its number
             entry *e = &f->stack[f->depth - s->n_in + k];
@@ -598,13 +612,17 @@ static bool call_args(comp *c, const sig *s, uint32_t base[2], bool lent) {
         } else if (is_ref(s->in[k])) { // a collection goes to a word as its number (RFC-0018)
             entry *e = &f->stack[f->depth - s->n_in + k];
             if (e->type != TY_COLL)
-                return type_error(c, "this parameter takes an array, list, queue or buffer: give its name");
+                return type_error(c, "this parameter takes an array, list, queue, buffer, pool or index: give its name");
             const globalsym *g = gsym(c, (uint32_t)e->value);
             const rtype     *r = (const rtype *)c->rtypes.ptr + (s->in[k] - TY_REF);
+            if (r->kind == GK_INDEX && !index_pairs(c, r, e, &given[r->strcap]))
+                return false;
+            g = gsym(c, (uint32_t)e->value);
             if (e->kind != E_LOCAL && g->shared && !lent)
                 return type_error(c, "a shared collection is read-only: it is not given to the procedure a block value "
                                      "names, which may change it");
-            if (g->kind != r->kind || g->record != r->record || g->strcap != r->strcap ||
+            if (r->kind == GK_INDEX ? g->kind != GK_INDEX
+                : g->kind != r->kind || g->record != r->record || g->strcap != r->strcap ||
                 (r->record == NONE && r->kind != GK_BUFFER && (g->strcap ? TY_STR : g->type) != r->cell))
                 return type_error(c, "the collection given here is of another kind, or holds another type, than the "
                                      "parameter says");

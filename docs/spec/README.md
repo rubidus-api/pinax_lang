@@ -11,7 +11,7 @@ edition has the same clauses and paragraph numbers.
 | 폴더 · folder | 무엇 · what |
 |---|---|
 | [`md-ko/`](md-ko/README.md) · [`md-en/`](md-en/README.md) | GitHub 에서 읽는 Markdown 판(생성본) · the Markdown editions, generated |
-| 웹판 · web | <https://rubidus-api.github.io/pinax_lang/spec/html-ko/> · <https://rubidus-api.github.io/pinax_lang/spec/html-en/> |
+| 웹판 · web | <https://rubidus-api.github.io/pinax_lang/ko/spec/> · <https://rubidus-api.github.io/pinax_lang/en/spec/> |
 | PDF | 릴리스마다 · with each release |
 | [`examples/`](examples/) | 문서가 싣는 모든 프로그램 · every program the document shows |
 

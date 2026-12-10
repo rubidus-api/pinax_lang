@@ -10,7 +10,7 @@ to the clauses of the standard. Korean original, English edition with the same c
 
 | 폴더 · folder | 무엇 · what |
 |---|---|
-| 웹판 · web | <https://rubidus-api.github.io/pinax_lang/manual/html-ko/> · <https://rubidus-api.github.io/pinax_lang/manual/html-en/> |
+| 웹판 · web | <https://rubidus-api.github.io/pinax_lang/ko/manual/> · <https://rubidus-api.github.io/pinax_lang/en/manual/> |
 | PDF | 릴리스마다 · with each release |
 | [`examples/`](examples/) | 문서가 싣는 모든 프로그램 · every program the document shows |
 

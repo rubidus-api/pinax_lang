@@ -1300,7 +1300,7 @@ static bool declare_index(comp *c, bool shared) {
     uint32_t dot = 0;
     while (path.text[dot] != '.')
         ++dot;
-    const field *key = find_record(c, (name){path.text, dot}) == table->record
+    const field *key = find_record_any(c, (name){path.text, dot}) == table->record // a record a module exports too
                            ? find_field(c, table->record, (name){path.text + dot + 1, path.length - dot - 1})
                            : NULL;
     if (!key)

@@ -1,0 +1,6 @@
+rem refused
+record entry
+  key str 12
+  value int
+end
+type Fetch proc p pool entry, k str gives int or fail end

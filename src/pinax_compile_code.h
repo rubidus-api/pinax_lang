@@ -46,9 +46,13 @@ static uint32_t emit(comp *c, uint32_t word) {
             !read_only(c, pnx_ops_info[op].second == PNX_X_FIELD ? word & 0xfffu
                           : pnx_ops_info[op].second == PNX_X_GLOBAL ? word : NONE))
             return NONE;
-        if (pnx_ops_info[op].second == PNX_X_FIELD && (word & 0xfffu) >= REF_GLOBAL && (word & 0xfffu) < PNX_FSELECTED) {
-            // a field of a row a reference names: the GSEL goes in before the instruction
-            // (the second word of an instruction ends what emit_def may retarget, as always)
+        const bool field_ref = pnx_ops_info[op].second == PNX_X_FIELD && (word & 0xfffu) >= REF_GLOBAL &&
+                               (word & 0xfffu) < PNX_FSELECTED;
+        const bool global_ref = pnx_ops_info[op].second == PNX_X_GLOBAL && word >= REF_GLOBAL && word < PNX_GSELECTED;
+        if (field_ref || global_ref) {
+            // a field of a row a reference names, or the global of POOLNX (a pool parameter walked, RFC-0065): the
+            // GSEL goes in before the instruction (the second word of an instruction ends what emit_def may retarget,
+            // as always); a loop that comes back to the instruction comes back to the GSEL, which was its place
             const uint32_t head = ((uint32_t *)f->code.ptr)[first], line = ((uint32_t *)f->lines.ptr)[first];
             --f->code.n;
             --f->lines.n;
@@ -58,7 +62,7 @@ static uint32_t emit(comp *c, uint32_t word) {
             if (at == NONE)
                 return NONE;
             ((uint32_t *)f->lines.ptr)[at] = line;
-            return emit_raw(c, (word & ~0xfffu) | PNX_FSELECTED);
+            return emit_raw(c, global_ref ? PNX_GSELECTED : (word & ~0xfffu) | PNX_FSELECTED);
         }
         return emit_raw(c, word);
     }
@@ -421,7 +425,12 @@ static const globalsym *gsym(comp *c, uint32_t gi) {
     globalsym *g = &c->refsym[c->refsym_next++ % 4];
     *g = (globalsym){.name = l ? l->name : cname("(reference)"), .kind = r ? r->kind : GK_LIST, .record = NONE,
                      .table = NONE, .key = NONE};
-    if (r) {
+    if (r && r->kind == GK_INDEX) { // over the table an earlier parameter takes, by the field (RFC-0065)
+        const local *t = r->strcap < c->f->n_locals ? &c->f->locals[r->strcap] : NULL;
+        g->table = t && is_ref(t->type) ? REF_GLOBAL + t->reg : NONE;
+        g->key   = ((const record *)c->records.ptr + r->record)->first + r->cell;
+        g->type  = TY_NONE;
+    } else if (r) {
         g->type = r->record != NONE ? (tid)(TY_REFROW + (gi - REF_GLOBAL)) : r->cell; // rows: a row of this table
         g->strcap = r->strcap;
         g->record = r->record;
@@ -439,7 +448,12 @@ static bool select_ref(comp *c, uint32_t reg) {
     uint32_t kind = r->kind == GK_ARRAY ? PNX_G_ARRAY : r->kind == GK_LIST ? PNX_G_LIST
                   : r->kind == GK_QUEUE ? PNX_G_QUEUE : PNX_G_BUFFER;
     uint32_t elem = 0;
-    if (r->record != NONE || r->strcap) {
+    if (r->kind == GK_INDEX) { // the pairing with its table was checked where the word was called (RFC-0065)
+        kind = PNX_G_INDEX;
+    } else if (r->kind == GK_POOL) {
+        kind = PNX_G_POOL;
+        elem = ((const record *)c->records.ptr + r->record)->size;
+    } else if (r->record != NONE || r->strcap) {
         kind = r->kind == GK_ARRAY ? PNX_G_TABLE : PNX_G_ROWS;
         elem = r->record != NONE ? ((const record *)c->records.ptr + r->record)->size : (uint32_t)r->strcap + 1;
     } else if (r->kind != GK_BUFFER) { // cells: their bytes, and the width code plus one above (RFC-0025)
