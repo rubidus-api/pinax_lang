@@ -19,6 +19,7 @@
 !/docs/tools/
 !/docs/playground/
 !/docs/icon/
+!/docs/assets/
 !/docs/.nojekyll
 
 # The blocks below come from the bootstrap kit. With the whitelist above they

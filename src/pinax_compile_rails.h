@@ -407,8 +407,9 @@ static bool apply_adapters(comp *c, const entry *rail, uint8_t kind, uint8_t cur
         }
         return true;
     }
-    if (kind != STEM_RANGE && kind != STEM_COLL && kind != STEM_ROWS && kind != STEM_STRS && kind != STEM_BYTES)
-        return type_error(c, "skip, head, step and rev need a closed rail: a range, an array, a list, the bytes of a str");
+    if (kind != STEM_RANGE && kind != STEM_COLL && kind != STEM_ROWS && kind != STEM_STRS && kind != STEM_BYTES &&
+        kind != STEM_ZIP) // a zip walks [0, the shorter length): its window is closed like an array's
+        return type_error(c, "skip, head, step and rev need a closed rail: a range, an array, a list, the bytes of a str, a zip");
     bool    rev = false;
     uint8_t stride = 0xff;
     local  *tmp = new_local(c, (name){0}, TY_INT);
@@ -1504,7 +1505,7 @@ static bool do_block(comp *c) {
         }
         if (use != USE_TIMES && !stem_element(c, kind, fetch, at_cur, src))
             return false;
-        if (kind == STEM_ZIP && !zip_element(c, 1, zip_reg, cur))
+        if (kind == STEM_ZIP && !zip_element(c, 1, zip_reg, at_cur)) // both sides at the same place, reversed or not
             return false;
     }
     tid ended = walk;
@@ -1569,7 +1570,11 @@ static bool end_do(comp *c, block *b) {
         return false;
     if (b->use == USE_WITH || b->use == USE_BY)
         return end_rex_block(c, b);
-    if (b->nexts != NONE) { // continue lands here, with the stack the pass began with
+    // An element a filter drops goes on to the next with the stack the pass began with. A block that leaves a value
+    // (fold, count, any, all, first, map_into, filter_into) has that value used after it: a dropped element skips
+    // that use too, so it lands just before the advance (landing here wrote fold's accumulator from no value).
+    const bool after_use = b->use != USE_EACH && b->use != USE_EACH_INDEX && b->use != USE_TIMES;
+    if (b->nexts != NONE && (!after_use || f->dead)) { // continue lands here (each), with the stack the pass began with
         if (f->dead) {
             restore(f, &b->in);
             restore_owns(f, b->owns_in, b->locals_mark);
@@ -1650,6 +1655,8 @@ static bool end_do(comp *c, block *b) {
                 !jump_later(c, &b->exits))
                 return false;
         }
+        if (after_use && b->nexts != NONE)
+            land(c, &b->nexts);
         if (b->use == USE_EACH_INDEX && b->idx != b->cur && emit(c, PNX_ABC(PNX_ADDI, b->idx, b->idx, 1)) == NONE)
             return false;
         c->loop_stride = b->stride == 0xff ? 0 : (uint8_t)(b->stride + 1);

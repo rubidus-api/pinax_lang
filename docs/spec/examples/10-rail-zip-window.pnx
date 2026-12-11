@@ -1,0 +1,8 @@
+rem run
+use io .
+array xs int 5
+array ys int 4
+assign xs (1, 2, 3, 4, 5)
+assign ys (10, 20, 30, 40)
+xs ys zip skip 1 head 2 do to y to x args " " x ":" y . cat io.print end each "" io.println    rem the second and third pair
+xs ys zip rev step 2 do to y to x args " " x ":" y . cat io.print end each "" io.println        rem from the last pair, every other
