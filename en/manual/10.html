@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>9 Owned values and the region — Pinax Manual</title><link rel="alternate" hreflang="ko" href="../../ko/manual/"><link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml"><style>@font-face { font-family:"Doc Serif"; src:url("../../fonts/serif.woff2") format("woff2");
+  font-weight:400; font-style:normal; font-display:swap;
+  unicode-range:U+0000-024F,U+2000-206F,U+20A0-20BF,U+2100-21FF,U+2190-2BFF; }
+@font-face { font-family:"Doc Serif"; src:url("../../fonts/serif-bold.woff2") format("woff2");
+  font-weight:700; font-style:normal; font-display:swap;
+  unicode-range:U+0000-024F,U+2000-206F,U+20A0-20BF,U+2100-21FF,U+2190-2BFF; }
+@font-face { font-family:"Doc Serif"; src:url("../../fonts/serif-italic.woff2") format("woff2");
+  font-weight:400; font-style:italic; font-display:swap;
+  unicode-range:U+0000-024F,U+2000-206F,U+20A0-20BF,U+2100-21FF,U+2190-2BFF; }
+@font-face { font-family:"Doc Serif"; src:url("../../fonts/serif-kr.woff2") format("woff2");
+  font-weight:400; font-style:normal; font-display:swap; }
+@font-face { font-family:"Doc Serif"; src:url("../../fonts/serif-kr-bold.woff2") format("woff2");
+  font-weight:700; font-style:normal; font-display:swap; }
+@font-face { font-family:"Doc Sans"; src:url("../../fonts/sans.woff2") format("woff2");
+  font-weight:400; font-style:normal; font-display:swap;
+  unicode-range:U+0000-024F,U+2000-206F,U+20A0-20BF,U+2100-21FF,U+2190-2BFF; }
+@font-face { font-family:"Doc Sans"; src:url("../../fonts/sans-bold.woff2") format("woff2");
+  font-weight:700; font-style:normal; font-display:swap;
+  unicode-range:U+0000-024F,U+2000-206F,U+20A0-20BF,U+2100-21FF,U+2190-2BFF; }
+@font-face { font-family:"Doc Sans"; src:url("../../fonts/sans-kr.woff2") format("woff2");
+  font-weight:400; font-style:normal; font-display:swap; }
+@font-face { font-family:"Doc Sans"; src:url("../../fonts/sans-kr-bold.woff2") format("woff2");
+  font-weight:700; font-style:normal; font-display:swap; }
+@font-face { font-family:"Doc Mono"; src:url("../../fonts/mono.woff2") format("woff2");
+  font-weight:400; font-style:normal; font-display:swap; }
+@font-face { font-family:"Doc Mono"; src:url("../../fonts/mono-bold.woff2") format("woff2");
+  font-weight:700; font-style:normal; font-display:swap; }
+@font-face { font-family:"Doc Mono En"; src:url("../../fonts/mono-en.woff2") format("woff2");
+  font-weight:400; font-style:normal; font-display:swap; }
+@font-face { font-family:"Doc Mono En"; src:url("../../fonts/mono-en-bold.woff2") format("woff2");
+  font-weight:700; font-style:normal; font-display:swap; }
+</style><link rel="stylesheet" href="/kit/v1/doc.css" onerror="this.onerror=null;this.href='../assets/kit/v1/doc.css'"><style>div.box { border-left:3px solid var(--box-rule); background:var(--box-bg); padding:.4rem .9rem; margin:1rem 0; }
+div.box.mistake { border-left-color:var(--danger); }
+p.box-title { font-weight:700; margin:.2rem 0; }
+div.example p.ex-file, div.example p.ex-label { font-size:var(--fs-small); color:var(--muted); margin:.6rem 0 .2rem; }
+div.example.refused p.ex-label, div.example.fault p.ex-label { color:var(--danger); }
+div.example.refused pre:last-child, div.example.fault pre:last-child { border-left:3px solid var(--danger); }
+main h1.doc-title, main p.doc-sub { display:none; }
+</style>
+<script>(function(){try{var L=localStorage,o='doc-read';if(o&&o!=='doc-read'&&L.getItem(o)!==null&&L.getItem('doc-read')===null){var v=JSON.parse(L.getItem(o)||'{}');delete v.width;L.setItem('doc-read',JSON.stringify(v));L.removeItem(o);}var s=JSON.parse(L.getItem('doc-read')||'{}');var r=document.documentElement;if(s.theme&&s.theme!=='auto')r.setAttribute('data-theme',s.theme);if(s.fg)r.style.setProperty('--fg',s.fg);if(s.bg)r.style.setProperty('--bg',s.bg);if(s.link)r.style.setProperty('--link',s.link);if(s.width==='fit')r.setAttribute('data-measure','fit');if(s.layout==='desktop'||s.layout==='mobile')r.setAttribute('data-layout',s.layout);if(s.layout==='desktop'){var m=document.querySelector('meta[name=viewport]');if(m)m.setAttribute('content','width=1100');}}catch(e){}})();</script></head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<div class="bar"><button class="menu-btn" id="set-open" type="button" aria-expanded="false" aria-controls="here-panel" aria-label="Menu" title="Menu">☰</button><a class="back" href="index.html" title="Back">← <span class="lbl">Back</span></a><span class="place"><strong><a href="index.html">Pinax Manual</a></strong><span class="cur"> › ch. 9</span></span><span class="bar-nav"><a class="nb prev" href="09.html">‹ <span class="lbl">Prev</span></a><a class="nb toc" href="index.html"><span class="lbl">TOC</span></a><a class="nb next" href="11.html"><span class="lbl">Next</span> ›</a></span></div><div id="here-panel" class="here-panel" hidden><div class="here-head"><strong>Contents of this chapter</strong></div><div class="here-body"><a class="lv3" href="#s9-1"><span class="tf-no">9.1</span>Values that must be handed over</a><a class="lv3" href="#s9-2"><span class="tf-no">9.2</span>Sparing the region</a><a class="lv3" href="#s9-3"><span class="tf-no">9.3</span>Deferring: defer</a></div></div>
+<main id="content"><div class="wrap">
+<h2>9 Owned values and the region</h2><div class="box opening"><p><strong>Builds on</strong>: Chapter 5 (the region, <code>mark</code>/<code>release</code>), chapter 7 (rows of pools), chapter 8 (failures).</p><p><strong>Questions this chapter answers</strong></p><ul><li>How does the processor make sure that something like an open file gets closed?</li><li>How does it know a file is closed on the paths of failures too?</li><li>How does a loop that makes much text spare the region?</li><li>How can the closing code be written once instead of on every way out?</li></ul></div><h3 id="s9-1">9.1 Values that must be handed over<a class="plink" href="#s9-1" aria-label="Link to this section" title="Link to this section">#</a></h3><p>The signature of <code>file.open_read</code> is <code>(path str gives owned file or fail)</code>. <code>owned</code> means the value is an <strong>owned value</strong>. Whoever receives it shall <strong>hand it over</strong> exactly once on every path: give it to a procedure that takes it <code>owned</code> (<code>file.close</code>), store it in a global, or return it as an <code>owned</code> result. It can be <strong>lent</strong> any number of times to procedures that take it without <code>owned</code> (<code>file.write</code>, <code>file.read_line</code>).</p><p>Side by side, the two uses compare like this.</p><table><thead><tr><th></th><th><strong>Lending</strong></th><th><strong>Giving</strong></th></tr></thead><tbody><tr><td>The receiver’s signature</td><td><code>(f file …)</code>: no <code>owned</code></td><td><code>(f owned file …)</code>, or an <code>owned</code> result</td></tr><tr><td>How often</td><td>any number of times</td><td>exactly once on every path</td></tr><tr><td>Afterwards</td><td>still usable</td><td>no longer usable</td></tr><tr><td>Examples</td><td><code>f file.write</code>, <code>f file.read_line</code></td><td><code>f file.close</code>, storing into a global, returning it</td></tr></tbody></table><div class="example run"><p class="ex-file"><code>09-copy-file.pnx</code></p><pre><code data-lang="pinax"><span>use</span> io .
+<span>use</span> <span>file</span> .
+<span>rem Copy a file line by line. Both files are owned: each must be closed on every path.</span>
+<span>def</span> copy_lines source <span>str</span>, target <span>str</span> <span>gives</span> n <span>int</span> <span>or</span> <span>fail</span> <span>do</span>
+  source <span>file</span>.open_read <span>or_fail</span> <span>to</span> src
+  target <span>file</span>.open_write <span>or_else</span> <span>to</span> e src <span>file</span>.close e <span>fail</span> <span>end</span> <span>to</span> dst
+  <span>0</span> <span>to</span> n
+  <span>loop</span>
+    src <span>file</span>.read_line <span>or_else</span> <span>to</span> e <span>break</span> . <span>end</span> <span>to</span> line
+    <span>args</span> line <span>"</span><span>\n</span><span>"</span> . <span>cat</span> dst <span>file</span>.write <span>or_else</span> <span>to</span> e src <span>file</span>.close dst <span>file</span>.close e <span>fail</span> <span>end</span>
+    n <span>1</span> add <span>to</span> n
+  <span>end</span>
+  src <span>file</span>.close
+  dst <span>file</span>.close
+  n
+<span>end</span>
+<span>def</span> setup <span>or</span> <span>fail</span> <span>do</span>
+  <span>"in.txt"</span> <span>file</span>.open_write <span>or_fail</span> <span>to</span> f
+  <span>"one</span><span>\n</span><span>two</span><span>\n</span><span>three</span><span>\n</span><span>"</span> f <span>file</span>.write <span>or_else</span> <span>to</span> e f <span>file</span>.close e <span>fail</span> <span>end</span>
+  f <span>file</span>.close
+<span>end</span>
+setup <span>or_else</span> <span>to</span> e <span>end</span>
+<span>def</span> main <span>do</span> <span>args</span> <span>"copied "</span> <span>"in.txt"</span> <span>"out.txt"</span> copy_lines <span>or_else</span> <span>to</span> e <span>-1</span> <span>end</span> <span>" lines"</span> . <span>cat</span> io.println <span>end</span>
+main
+</code></pre><p class="ex-label">Output</p><pre><code data-lang="text">$ pnx 09-copy-file.pnx
+copied 3 lines
+</code></pre></div><p><code>copy_lines</code> has two files and four ways out. When the second file does not open, it closes the first and fails. When writing fails, it closes both and fails. The processor follows all these paths at load, and refuses if any one of them does not close.</p><div class="example refused"><p class="ex-file"><code>09-forgot-close.pnx</code></p><pre><code data-lang="pinax"><span>use</span> <span>file</span> .
+<span>def</span> first_line path <span>str</span> <span>gives</span> <span>str</span> <span>or</span> <span>fail</span> <span>do</span>
+  path <span>file</span>.open_read <span>or_fail</span> <span>to</span> f
+  f <span>file</span>.read_line <span>or_fail</span>
+<span>end</span>
+</code></pre><p class="ex-label">Refused</p><pre><code data-lang="text">$ pnx 09-forgot-close.pnx
+09-forgot-close.pnx:4:20: an owned value in a local is not given on every path (close, free or store it)
+</code></pre></div><p>This procedure leaves through <code>or_fail</code> when <code>read_line</code> fails, and on that path it does not close <code>f</code>; it does not close it on the path of success either. The processor points at where <code>f</code> was made.</p><div class="example refused"><p class="ex-file"><code>09-close-twice.pnx</code></p><pre><code data-lang="pinax"><span>use</span> <span>file</span> .
+<span>def</span> f path <span>str</span> <span>or</span> <span>fail</span> <span>do</span>
+  path <span>file</span>.open_read <span>or_fail</span> <span>to</span> h
+  h <span>file</span>.close
+  h <span>file</span>.close
+<span>end</span>
+</code></pre><p class="ex-label">Refused</p><pre><code data-lang="text">$ pnx 09-close-twice.pnx
+09-close-twice.pnx:5:3: this local gave its owned value away; it holds nothing to read
+</code></pre></div><div class="box qa"><p class="box-title">Q&amp;A</p><p><strong>Q. What happens to open files on a fault?</strong></p><p>A. The handles a run that ends with a fault opened are closed by the processor. So the <code>owned</code> check looks only at paths that are not faults.</p></div><div class="box mistake"><p class="box-title">Common mistake: Keeping a <code>dup</code> of it is handy</p>An <code>owned</code> value cannot be doubled with <code>dup</code> or dropped with <code>drop</code>. Doubled, it would be closed twice; dropped, never. Put it into a local and lend it by name.<div class="example refused"><p class="ex-file"><code>09-drop-owned.pnx</code></p><pre><code data-lang="pinax"><span>use</span> <span>file</span> .
+<span>def</span> glance path <span>str</span> <span>or</span> <span>fail</span> <span>do</span>
+  path <span>file</span>.open_read <span>or_fail</span>         <span>rem an owned file on the stack</span>
+  drop                                <span>rem thrown away: it would never be closed</span>
+<span>end</span>
+</code></pre><p class="ex-label">Refused</p><pre><code data-lang="text">$ pnx 09-drop-owned.pnx
+09-drop-owned.pnx:4:3: an owned value is kept in a local or given on at once; this procedure would lose it
+</code></pre></div></div><h3 id="s9-2">9.2 Sparing the region<a class="plink" href="#s9-2" aria-label="Link to this section" title="Link to this section">#</a></h3><p><code>cat</code> writes new text into the region. The region has a fixed size, so a loop that keeps making text gives the region back in every turn with <code>mark</code> and <code>release</code>. It gives it back on the way out through a failure too — what <code>mark</code> gives is an owned value as well.</p><div class="example run"><p class="ex-file"><code>09-region-loop.pnx</code></p><pre><code data-lang="pinax"><span>use</span> io .
+<span>use</span> <span>str</span> .
+<span>rem Make a long report in a small region: each turn gives its bytes back.</span>
+<span>buffer</span> report <span>4096</span>
+<span>def</span> build <span>or</span> <span>fail</span> <span>do</span>
+  <span>1</span> <span>200</span> range <span>do</span> <span>to</span> i
+    <span>mark</span> <span>to</span> m
+    <span>args</span> <span>"row "</span> i <span>": "</span> i i mul <span>"</span><span>\n</span><span>"</span> . <span>cat</span> report append <span>or_else</span> <span>to</span> e m release e <span>fail</span> <span>end</span>
+    m release
+  <span>end</span> each
+<span>end</span>
+build <span>or_else</span> <span>to</span> e <span>args</span> <span>"full: "</span> e err_text . <span>cat</span> io.println <span>end</span>
+<span>args</span> <span>"report: "</span> report len <span>" bytes"</span> . <span>cat</span> io.println
+</code></pre><p class="ex-label">Output</p><pre><code data-lang="text">$ pnx 09-region-loop.pnx
+report: 2735 bytes
+</code></pre></div><p>One turn, followed. The mark that <code>mark</code> gives is an owned value too, so the way out on failure hands it to <code>release</code> as well.</p><table><thead><tr><th><strong>Token</strong></th><th><strong>Stack after it</strong></th><th><strong>What happened</strong></th></tr></thead><tbody><tr><td><code>mark</code></td><td><code>m</code></td><td>Puts the region’s current place on as a mark: an owned value.</td></tr><tr><td><code>to m</code></td><td><code>—</code></td><td>Names it.</td></tr><tr><td><code>args … . cat</code></td><td><code>"row 1: 1\n"</code></td><td>New text goes into the region.</td></tr><tr><td><code>report append</code></td><td><code>—</code></td><td>Copies it into the buffer. Fails when the buffer is full.</td></tr><tr><td><code>or_else to e m release e fail end</code></td><td><code>—</code></td><td>The way of failure: gives the region back and fails for the same reason. On success, skipped.</td></tr><tr><td><code>m release</code></td><td><code>—</code></td><td>The region goes back to the mark; the next turn reuses the bytes <code>cat</code> wrote.</td></tr></tbody></table><p>Bytes appended to a buffer are copied into it, so they survive giving the region back.</p><h3 id="s9-3">9.3 Deferring: <code>defer</code><a class="plink" href="#s9-3" aria-label="Link to this section" title="Link to this section">#</a></h3><p><code>copy_lines</code> repeated, at each place that can fail, code that closes everything opened so far. <code>defer CODE end</code> lets that code be written once. It runs on every way out of its block (a procedure’s body, one turn of a loop, a <code>do</code> block): at the end, through <code>or_fail</code>, through <code>return</code> or <code>break</code>. Several run in the reverse of the order they are written.</p><div class="example run"><p class="ex-file"><code>09-copy-defer.pnx</code></p><pre><code data-lang="pinax"><span>use</span> io .
+<span>use</span> <span>file</span> .
+<span>rem The same copy with defer: each file is closed once, on every way out.</span>
+<span>def</span> copy_lines source <span>str</span>, target <span>str</span> <span>gives</span> n <span>int</span> <span>or</span> <span>fail</span> <span>do</span>
+  source <span>file</span>.open_read <span>or_fail</span> <span>to</span> src
+  defer src <span>file</span>.close <span>end</span>
+  target <span>file</span>.open_write <span>or_fail</span> <span>to</span> dst
+  defer dst <span>file</span>.close <span>end</span>
+  <span>0</span> <span>to</span> n
+  <span>loop</span>
+    src <span>file</span>.read_line <span>or_else</span> <span>to</span> e <span>break</span> . <span>end</span> <span>to</span> line
+    <span>args</span> line <span>"</span><span>\n</span><span>"</span> . <span>cat</span> dst <span>file</span>.write <span>or_fail</span>
+    n <span>1</span> add <span>to</span> n
+  <span>end</span>
+  n
+<span>end</span>
+<span>def</span> setup <span>or</span> <span>fail</span> <span>do</span>
+  <span>"in.txt"</span> <span>file</span>.open_write <span>or_fail</span> <span>to</span> f
+  defer f <span>file</span>.close <span>end</span>
+  <span>"one</span><span>\n</span><span>two</span><span>\n</span><span>three</span><span>\n</span><span>"</span> f <span>file</span>.write <span>or_fail</span>
+<span>end</span>
+setup <span>or_else</span> <span>to</span> e <span>end</span>
+<span>def</span> main <span>do</span> <span>args</span> <span>"copied "</span> <span>"in.txt"</span> <span>"out.txt"</span> copy_lines <span>or_else</span> <span>to</span> e <span>-1</span> <span>end</span> <span>" lines"</span> . <span>cat</span> io.println <span>end</span>
+main
+</code></pre><p class="ex-label">Output</p><pre><code data-lang="text">$ pnx 09-copy-defer.pnx
+copied 3 lines
+</code></pre></div><p>After <code>defer src file.close end</code>, the defer takes <code>src</code> over. The body only lends it, as in <code>src file.read_line</code>, and the defer closes it on the way out. The closing code in <code>or_else</code> goes away and <code>or_fail</code> can be used as it is. A mark of the region works the same way.</p><div class="example run"><p class="ex-file"><code>09-region-defer.pnx</code></p><pre><code data-lang="pinax"><span>use</span> io .
+<span>use</span> <span>str</span> .
+<span>buffer</span> report <span>4096</span>
+<span>def</span> build <span>or</span> <span>fail</span> <span>do</span>
+  <span>1</span> <span>200</span> range <span>do</span> <span>to</span> i
+    <span>mark</span> <span>to</span> m
+    defer m release <span>end</span>
+    <span>args</span> <span>"row "</span> i <span>": "</span> i i mul <span>"</span><span>\n</span><span>"</span> . <span>cat</span> report append <span>or_fail</span>
+  <span>end</span> each
+<span>end</span>
+build <span>or_else</span> <span>to</span> e <span>args</span> <span>"full: "</span> e err_text . <span>cat</span> io.println <span>end</span>
+<span>args</span> <span>"report: "</span> report len <span>" bytes"</span> . <span>cat</span> io.println
+</code></pre><p class="ex-label">Output</p><pre><code data-lang="text">$ pnx 09-region-defer.pnx
+report: 2735 bytes
+</code></pre></div><div class="box mistake"><p class="box-title">Common mistake: Closing at the end as well, after writing <code>defer</code></p>Giving away a value that a defer took over is refused: it would be closed twice on the way out. Leave the closing to the defer.<div class="example refused"><p class="ex-file"><code>09-defer-close.pnx</code></p><pre><code data-lang="pinax"><span>use</span> <span>file</span> .
+<span>def</span> first_line path <span>str</span> <span>gives</span> <span>str</span> <span>or</span> <span>fail</span> <span>do</span>
+  path <span>file</span>.open_read <span>or_fail</span> <span>to</span> f
+  defer f <span>file</span>.close <span>end</span>
+  f <span>file</span>.read_line <span>or_fail</span>
+  f <span>file</span>.close
+<span>end</span>
+</code></pre><p class="ex-label">Refused</p><pre><code data-lang="text">$ pnx 09-defer-close.pnx
+09-defer-close.pnx:6:5: a defer gives this owned value when the block is left; here it can only be lent
+</code></pre></div></div><p><code>defer</code> is written right in a procedure’s body, a loop’s body or a <code>do</code> block; not inside a branch of <code>if</code>. Deferred code leaves the stack as it found it, and a procedure that can fail inside it is taken with <code>or_else</code> (standard 10.7).</p><div class="box qa"><p class="box-title">Q&amp;A</p><p><strong>Q. Who closes an <code>owned</code> value I put into a global?</strong></p><p>A. Nobody. Storing into a global is a handing over too, so the check ends there and the rest is the program’s business. Write a procedure that takes it out of the global and closes it, and call it before the run ends. Only the handles of a run that ended with a fault are closed by the processor.</p></div><div class="box summary"><p class="box-title">Summary</p><ul><li>An <code>owned</code> value is handed over exactly once on every path; lending is allowed any number of times (standard 12.4).</li><li>It is handed over on the paths of failures (<code>or_fail</code> <code>or_return</code>) and at <code>return</code> too (11.2).</li><li><code>defer CODE end</code> runs on every way out of a block; the value it takes over is only lent in the body (10.7).</li><li><code>owned</code> values cannot be <code>dup</code>ed or <code>drop</code>ped (12.4).</li><li>On a fault the processor closes the handles (11.3).</li><li>Loops give the region back with <code>mark</code>/<code>release</code> (12.2).</li></ul></div>
+<div class="nav"><a href="09.html">← Prev</a><span class="sp"></span><a href="index.html">Contents</a><span class="sp"></span><a href="11.html">Next →</a></div>
+</div></main>
+<script type="application/json" id="doc-data">{"lang": "en", "other": "../html-ko/", "ver": "v0.44.1", "toc_full": "toc.html", "pdf": "https://github.com/rubidus-api/pinax_lang/releases/download/v0.44.1/pinax-manual-v0.44.1-en.pdf", "repo": "https://github.com/rubidus-api/pinax_lang", "home": "https://rubidus-api.github.io/", "repos": "https://github.com/rubidus-api", "t_repo": "This manual on GitHub", "t_home": "rubidus-api.github.io --- every published project", "t_repos": "github.com/rubidus-api --- every repository", "links": [], "colors": true, "search_none": "Nothing found"}</script><script src="/kit/v1/doc.js" onerror="var s=document.createElement('script');s.src='../assets/kit/v1/doc.js';document.body.appendChild(s)"></script></body></html>

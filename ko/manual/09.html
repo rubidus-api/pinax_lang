@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="ko">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>8 실패와 결함 — Pinax 매뉴얼</title><link rel="alternate" hreflang="en" href="../../en/manual/"><link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml"><style>@font-face { font-family:"Doc Serif"; src:url("../../fonts/serif.woff2") format("woff2");
+  font-weight:400; font-style:normal; font-display:swap;
+  unicode-range:U+0000-024F,U+2000-206F,U+20A0-20BF,U+2100-21FF,U+2190-2BFF; }
+@font-face { font-family:"Doc Serif"; src:url("../../fonts/serif-bold.woff2") format("woff2");
+  font-weight:700; font-style:normal; font-display:swap;
+  unicode-range:U+0000-024F,U+2000-206F,U+20A0-20BF,U+2100-21FF,U+2190-2BFF; }
+@font-face { font-family:"Doc Serif"; src:url("../../fonts/serif-italic.woff2") format("woff2");
+  font-weight:400; font-style:italic; font-display:swap;
+  unicode-range:U+0000-024F,U+2000-206F,U+20A0-20BF,U+2100-21FF,U+2190-2BFF; }
+@font-face { font-family:"Doc Serif"; src:url("../../fonts/serif-kr.woff2") format("woff2");
+  font-weight:400; font-style:normal; font-display:swap; }
+@font-face { font-family:"Doc Serif"; src:url("../../fonts/serif-kr-bold.woff2") format("woff2");
+  font-weight:700; font-style:normal; font-display:swap; }
+@font-face { font-family:"Doc Sans"; src:url("../../fonts/sans.woff2") format("woff2");
+  font-weight:400; font-style:normal; font-display:swap;
+  unicode-range:U+0000-024F,U+2000-206F,U+20A0-20BF,U+2100-21FF,U+2190-2BFF; }
+@font-face { font-family:"Doc Sans"; src:url("../../fonts/sans-bold.woff2") format("woff2");
+  font-weight:700; font-style:normal; font-display:swap;
+  unicode-range:U+0000-024F,U+2000-206F,U+20A0-20BF,U+2100-21FF,U+2190-2BFF; }
+@font-face { font-family:"Doc Sans"; src:url("../../fonts/sans-kr.woff2") format("woff2");
+  font-weight:400; font-style:normal; font-display:swap; }
+@font-face { font-family:"Doc Sans"; src:url("../../fonts/sans-kr-bold.woff2") format("woff2");
+  font-weight:700; font-style:normal; font-display:swap; }
+@font-face { font-family:"Doc Mono"; src:url("../../fonts/mono.woff2") format("woff2");
+  font-weight:400; font-style:normal; font-display:swap; }
+@font-face { font-family:"Doc Mono"; src:url("../../fonts/mono-bold.woff2") format("woff2");
+  font-weight:700; font-style:normal; font-display:swap; }
+@font-face { font-family:"Doc Mono En"; src:url("../../fonts/mono-en.woff2") format("woff2");
+  font-weight:400; font-style:normal; font-display:swap; }
+@font-face { font-family:"Doc Mono En"; src:url("../../fonts/mono-en-bold.woff2") format("woff2");
+  font-weight:700; font-style:normal; font-display:swap; }
+</style><link rel="stylesheet" href="/kit/v1/doc.css" onerror="this.onerror=null;this.href='../assets/kit/v1/doc.css'"><style>div.box { border-left:3px solid var(--box-rule); background:var(--box-bg); padding:.4rem .9rem; margin:1rem 0; }
+div.box.mistake { border-left-color:var(--danger); }
+p.box-title { font-weight:700; margin:.2rem 0; }
+div.example p.ex-file, div.example p.ex-label { font-size:var(--fs-small); color:var(--muted); margin:.6rem 0 .2rem; }
+div.example.refused p.ex-label, div.example.fault p.ex-label { color:var(--danger); }
+div.example.refused pre:last-child, div.example.fault pre:last-child { border-left:3px solid var(--danger); }
+main h1.doc-title, main p.doc-sub { display:none; }
+</style>
+<script>(function(){try{var L=localStorage,o='doc-read';if(o&&o!=='doc-read'&&L.getItem(o)!==null&&L.getItem('doc-read')===null){var v=JSON.parse(L.getItem(o)||'{}');delete v.width;L.setItem('doc-read',JSON.stringify(v));L.removeItem(o);}var s=JSON.parse(L.getItem('doc-read')||'{}');var r=document.documentElement;if(s.theme&&s.theme!=='auto')r.setAttribute('data-theme',s.theme);if(s.fg)r.style.setProperty('--fg',s.fg);if(s.bg)r.style.setProperty('--bg',s.bg);if(s.link)r.style.setProperty('--link',s.link);if(s.width==='fit')r.setAttribute('data-measure','fit');if(s.layout==='desktop'||s.layout==='mobile')r.setAttribute('data-layout',s.layout);if(s.layout==='desktop'){var m=document.querySelector('meta[name=viewport]');if(m)m.setAttribute('content','width=1100');}}catch(e){}})();</script></head>
+<body>
+<a class="skip" href="#content">본문으로 건너뛰기</a>
+<div class="bar"><button class="menu-btn" id="set-open" type="button" aria-expanded="false" aria-controls="here-panel" aria-label="메뉴" title="메뉴">☰</button><a class="back" href="index.html" title="뒤로">← <span class="lbl">뒤로</span></a><span class="place"><strong><a href="index.html">Pinax 매뉴얼</a></strong><span class="cur"> › 8장</span></span><span class="bar-nav"><a class="nb prev" href="08.html">‹ <span class="lbl">이전</span></a><a class="nb toc" href="index.html"><span class="lbl">목차</span></a><a class="nb next" href="10.html"><span class="lbl">다음</span> ›</a></span></div><div id="here-panel" class="here-panel" hidden><div class="here-head"><strong>이 장의 차례</strong></div><div class="here-body"><a class="lv3" href="#s8-1"><span class="tf-no">8.1</span>두 가지 잘못</a><a class="lv3" href="#s8-2"><span class="tf-no">8.2</span>실패를 다루는 세 프로시저</a><a class="lv3" href="#s8-3"><span class="tf-no">8.3</span>결함</a></div></div>
+<main id="content"><div class="wrap">
+<h2>8 실패와 결함</h2><div class="box opening"><p><strong>먼저 알아야 할 것</strong>: 3장(서명의 <code>or fail</code>), 6장(<code>push</code> 의 실패).</p><p><strong>이 장이 답하는 물음</strong></p><ul><li>일이 잘못될 때 Pinax 는 무엇을 하는가? 예외가 없는데 어떻게 다루는가?</li><li>실패를 다루지 않고 지나칠 수 있는가?</li><li>결함은 무엇이고, 실패와 어떻게 다른가?</li></ul></div><h3 id="s8-1">8.1 두 가지 잘못<a class="plink" href="#s8-1" aria-label="이 절의 주소" title="이 절의 주소">#</a></h3><p>Pinax 는 잘못을 둘로 가른다.</p><ul><li><strong>실패</strong>는 일어날 수 있다고 본 일이다. 수로 읽히지 않는 글, 찬 목록, 없는 키. 실패할 수 있는 프로시저는 서명에 <code>or fail</code> 이 있고, 부른 쪽이 <strong>바로 그 자리에서</strong> 다룬다.</li><li><strong>결함</strong>은 프로그램이 틀렸다는 뜻이다. 넘침, 0 으로 나눔, 범위 밖의 번호. 실행이 그 자리에서 멈추고 호스트가 받는다. 스크립트 안에서 결함을 잡는 길은 없다.</li></ul><p>예외가 없으므로 잘못이 프로시저를 몇 겹 건너뛰어 엉뚱한 곳에서 잡히는 일도 없다.</p><p>실패의 까닭은 <code>err</code> 타입의 값이다. 이름이 정해진 것은 열둘이고, <code>e err_text</code> 가 그 이름을 글로 준다. 모두 <code>fail</code> 로 낼 수 있고, 처리기가 결함으로 내는 것도 있다.</p><table><thead><tr><th><strong>이름</strong></th><th><strong>언제</strong></th></tr></thead><tbody><tr><td><code>err.failed</code></td><td>일반적인 실패. <code>assert</code> 가 거짓이면 이 결함</td></tr><tr><td><code>err.not_found</code></td><td>찾는 것이 없다: 키, 파일, 입력의 끝, <code>str.try_cut</code> 의 구분자</td></tr><tr><td><code>err.format</code></td><td>글이나 바이트의 모양이 틀리다: <code>str.to_int</code>, <code>json</code>, <code>bytes.unpack</code></td></tr><tr><td><code>err.full</code></td><td>용량이 다 찼다: 목록, 큐, 버퍼, 구역</td></tr><tr><td><code>err.range</code></td><td>번호가 범위 밖이다. 빈 목록의 <code>pop</code>, 빈 큐의 <code>take</code></td></tr><tr><td><code>err.overflow</code> <code>err.div_zero</code></td><td>정수가 넘쳤다, 0 으로 나눴다. 결함이지만 <code>chk_</code> 프로시저는 실패로 준다</td></tr><tr><td><code>err.depth</code> <code>err.stale</code></td><td>호출이 너무 깊다, 돌려준 줄이나 핸들을 썼다. 결함</td></tr><tr><td><code>err.cancelled</code> <code>err.deadlock</code> <code>err.interrupted</code></td><td>작업(13장)과 호스트(14장)에 관한 것</td></tr></tbody></table><h3 id="s8-2">8.2 실패를 다루는 세 프로시저<a class="plink" href="#s8-2" aria-label="이 절의 주소" title="이 절의 주소">#</a></h3><p>실패할 수 있는 프로시저 바로 뒤에는 <strong>지킴 프로시저</strong> 하나가 와야 한다.</p><ul><li><code>or_fail</code> — 같은 까닭으로 이 프로시저도 실패한다. 이 프로시저의 서명에도 <code>or fail</code> 이 있어야 한다.</li><li><code>or_return</code> — 이 프로시저를 조용히 끝낸다.</li><li><code>or_else … end</code> — 대신할 값을 만든다. <code>or_else to e … end</code> 로 까닭을 받는다.</li></ul><div class="example run"><p class="ex-file"><code>08-parse.pnx</code></p><pre><code data-lang="pinax"><span>use</span> io .
+<span>use</span> <span>str</span> .
+<span>rem Read "name,score" lines; a bad line is reported, not fatal.</span>
+<span>def</span> parse line <span>str</span> <span>gives</span> name <span>str</span>, score <span>int</span> <span>or</span> <span>fail</span> <span>do</span>
+  line <span>","</span> <span>str</span>.try_cut <span>or_fail</span> <span>to</span> s <span>to</span> n              <span>rem no comma: fail the same way</span>
+  s <span>str</span>.trim <span>str</span>.to_int <span>or_fail</span> <span>to</span> v                  <span>rem not a number: fail</span>
+  v <span>0</span> lt v <span>100</span> gt <span>or</span> <span>if</span> <span>err</span>.range <span>fail</span> <span>end</span>            <span>rem our own rule: 0..100</span>
+  n <span>str</span>.trim v
+<span>end</span>
+<span>def</span> report line <span>str</span> <span>do</span>
+  line parse <span>or_else</span> <span>to</span> e <span>args</span> <span>"skipped </span><span>\"</span><span>"</span> line <span>"</span><span>\"</span><span>: "</span> e err_text . <span>cat</span> io.println <span>return</span> <span>end</span> <span>to</span> score <span>to</span> name
+  <span>args</span> name <span>" scored "</span> score . <span>cat</span> io.println
+<span>end</span>
+<span>text</span><span> </span><span>END</span>
+<span>kim, 91</span>
+<span>lee 77</span>
+<span>park, ninety</span>
+<span>choi, 140</span>
+<span>END</span>
+<span>str</span>.lines <span>do</span> <span>to</span> l l report <span>end</span> each
+</code></pre><p class="ex-label">출력</p><pre><code data-lang="text">$ pnx 08-parse.pnx
+kim scored 91
+skipped "lee 77": not_found
+skipped "park, ninety": format
+skipped "choi, 140": range
+</code></pre></div><p><code>parse</code> 는 세 곳에서 실패할 수 있고, 모두 <code>or_fail</code> 로 넘긴다. 자기 규칙(0 부터 100)은 <code>err.range fail</code> 로 실패한다. <code>report</code> 는 실패를 <code>or_else to e</code> 로 받아 까닭과 함께 알리고 그 줄을 건너뛴다.</p><div class="example run"><p class="ex-file"><code>08-or-return.pnx</code></p><pre><code data-lang="pinax"><span>use</span> io .
+<span>list</span> seen <span>int</span> <span>3</span>
+<span>def</span> note_it n <span>int</span> <span>do</span>
+  n seen push <span>or_return</span>                              <span>rem full: quietly do nothing</span>
+  <span>args</span> <span>"noted "</span> n . <span>cat</span> io.println
+<span>end</span>
+<span>1</span> note_it <span>2</span> note_it <span>3</span> note_it <span>4</span> note_it
+</code></pre><p class="ex-label">출력</p><pre><code data-lang="text">$ pnx 08-or-return.pnx
+noted 1
+noted 2
+noted 3
+</code></pre></div><p>지킴 프로시저 뒤의 스택은 성공했을 때와 실패했을 때가 같아야 한다. 실패한 프로시저는 결과를 하나도 남기지 않으므로, <code>or_else … end</code> 의 몸이 성공했을 때의 결과와 같은 타입의 값을 만들어 그 자리를 채운다.</p><div class="example run"><p class="ex-file"><code>08-or-else-stack.pnx</code></p><pre><code data-lang="pinax"><span>use</span> io .
+<span>use</span> <span>str</span> .
+<span>def</span> to_number s <span>str</span> <span>gives</span> <span>int</span> <span>do</span>
+  s <span>str</span>.to_int                        <span>rem on success: one int on the stack</span>
+    <span>or_else</span> <span>0</span> <span>end</span>                      <span>rem on failure: the block gives one int instead</span>
+<span>end</span>                                   <span>rem so after or_else the stack is the same either way</span>
+<span>"42"</span> to_number <span>str</span>.to_str io.println
+<span>"forty"</span> to_number <span>str</span>.to_str io.println
+</code></pre><p class="ex-label">출력</p><pre><code data-lang="text">$ pnx 08-or-else-stack.pnx
+42
+0
+</code></pre></div><table><thead><tr><th><strong>토큰</strong></th><th><strong>그 뒤의 스택</strong></th><th><strong>일어난 일</strong></th></tr></thead><tbody><tr><td><code>s</code></td><td><code>"forty"</code></td><td>글을 올린다.</td></tr><tr><td><code>str.to_int</code></td><td><code>—</code></td><td>수로 읽지 못해 실패한다. 결과는 없다.</td></tr><tr><td><code>or_else 0 end</code></td><td><code>0</code></td><td>실패의 길: 몸이 <code>0</code> 을 올린다. 성공했다면 이 몸을 건너뛰고 수가 남는다.</td></tr></tbody></table><div class="box qa"><p class="box-title">문답</p><p><strong>물음. <code>to e</code> 는 언제 쓰는가?</strong></p><p>답. 몸이 실패 번호를 쓸 때만이다: <code>or_else to e e err_text io.println 0 end</code>. <code>to</code> 가 없으면 몸은 아무것도 받지 않고, 시작한 자리보다 아래의 값을 꺼낼 수도 없다(표준 11.2 (7a)). 0.43 전에는 그 몸이 번호를 스택에 둔 채 시작해서 <code>or_else drop 0 end</code> 로 버렸다. 지금 그 글은 거절된다.</p></div><p>몸이 다른 타입을 남기면 거절된다. <code>or_else</code> 뒤의 코드는 어느 길로 왔는지 모르기 때문이다(4장의 <code>if</code> 와 같은 규칙).</p><div class="example refused"><p class="ex-file"><code>08-or-else-wrong.pnx</code></p><pre><code data-lang="pinax"><span>use</span> <span>str</span> .
+<span>def</span> to_number s <span>str</span> <span>gives</span> <span>int</span> <span>do</span>
+  s <span>str</span>.to_int <span>or_else</span> <span>to</span> e <span>"none"</span> <span>end</span>  <span>rem success gives an int, this block a str</span>
+<span>end</span>
+</code></pre><p class="ex-label">거절</p><pre><code data-lang="text">$ pnx 08-or-else-wrong.pnx
+08-or-else-wrong.pnx:3:36: the body of or_else must leave what the procedure would have given, or leave the procedure or the loop
+</code></pre></div><div class="example refused"><p class="ex-file"><code>08-guard-missing.pnx</code></p><pre><code data-lang="pinax"><span>use</span> <span>str</span> .
+<span>def</span> twice s <span>str</span> <span>gives</span> <span>int</span> <span>do</span> s <span>str</span>.to_int <span>2</span> mul <span>end</span>
+</code></pre><p class="ex-label">거절</p><pre><code data-lang="text">$ pnx 08-guard-missing.pnx
+08-guard-missing.pnx:2:43: a procedure that can fail is followed by or_fail, or_return or or_else
+</code></pre></div><div class="box mistake"><p class="box-title">흔한 오해: 파일의 맨 바깥에서 <code>or_fail</code> 을 쓴다</p>정의 밖의 코드는 <code>or fail</code> 서명이 없는 것으로 친다. 그래서 거기서는 <code>or_fail</code> 도 <code>or_return</code> 도 <code>return</code> 도 쓰지 못한다. 일을 프로시저로 묶고, 맨 바깥에서는 <code>or_else</code> 로 받는다.<div class="example refused"><p class="ex-file"><code>08-load-code-or-fail.pnx</code></p><pre><code data-lang="pinax"><span>use</span> io .
+<span>use</span> <span>str</span> .
+<span>"42"</span> <span>str</span>.to_int <span>or_fail</span> <span>str</span>.to_str io.println
+</code></pre><p class="ex-label">거절</p><pre><code data-lang="text">$ pnx 08-load-code-or-fail.pnx
+08-load-code-or-fail.pnx:3:17: or_fail passes the failure on, so this procedure needs `or fail` in its signature
+</code></pre></div></div><h3 id="s8-3">8.3 결함<a class="plink" href="#s8-3" aria-label="이 절의 주소" title="이 절의 주소">#</a></h3><div class="example fault"><p class="ex-file"><code>08-fault.pnx</code></p><pre><code data-lang="pinax"><span>use</span> io .
+<span>use</span> <span>str</span> .
+<span>def</span> average total <span>int</span>, n <span>int</span> <span>gives</span> <span>int</span> <span>do</span> total n div <span>end</span>
+<span>args</span> <span>"average of 10 over 4: "</span> <span>10</span> <span>4</span> average . <span>cat</span> io.println
+<span>args</span> <span>"average of nothing: "</span> <span>0</span> <span>0</span> average . <span>cat</span> io.println
+</code></pre><p class="ex-label">결함으로 멈춤</p><pre><code data-lang="text">$ pnx 08-fault.pnx
+average of 10 over 4: 2
+08-fault.pnx:3: division by zero
+  total int = 0
+  n int = 0
+called by
+  08-fault.pnx:5
+</code></pre></div><p><code>pnx</code> 는 결함의 갈래, 줄, 그리고 그 프로시저의 지역 변수를 보여 준다. 결함으로 끝난 실행이 구역에 만든 것은 되감기고, 연 파일 같은 핸들은 처리기가 닫는다.</p><p>결함이 날 수 있는 자리에서 그것을 실패로 받고 싶으면 <code>chk_</code> 프로시저를 쓴다.</p><div class="example run"><p class="ex-file"><code>08-chk.pnx</code></p><pre><code data-lang="pinax"><span>use</span> io .
+<span>def</span> safe_average total <span>int</span>, n <span>int</span> <span>gives</span> <span>int</span> <span>or</span> <span>fail</span> <span>do</span> total n chk_div <span>or_fail</span> <span>end</span>
+<span>def</span> show <span>do</span> <span>args</span> <span>"10/4: "</span> <span>10</span> <span>4</span> safe_average <span>or_else</span> <span>to</span> e <span>-1</span> <span>end</span> <span>", 0/0: "</span> <span>0</span> <span>0</span> safe_average <span>or_else</span> <span>to</span> e <span>-1</span> <span>end</span> . <span>cat</span> io.println <span>end</span>
+show
+</code></pre><p class="ex-label">출력</p><pre><code data-lang="text">$ pnx 08-chk.pnx
+10/4: 2, 0/0: -1
+</code></pre></div><p><code>assert</code> 는 거짓이면 결함을 낸다. 부르는 쪽이 지켜야 할 약속을 적을 때 쓴다.</p><div class="example fault"><p class="ex-file"><code>08-assert.pnx</code></p><pre><code data-lang="pinax"><span>use</span> io .
+<span>def</span> percent part <span>int</span>, whole <span>int</span> <span>gives</span> <span>int</span> <span>do</span>
+  whole <span>0</span> gt assert                                  <span>rem a promise the caller must keep</span>
+  part <span>100</span> mul whole div
+<span>end</span>
+<span>args</span> <span>"3 of 4: "</span> <span>3</span> <span>4</span> percent <span>"%"</span> . <span>cat</span> io.println
+<span>args</span> <span>"3 of 0: "</span> <span>3</span> <span>0</span> percent <span>"%"</span> . <span>cat</span> io.println
+</code></pre><p class="ex-label">결함으로 멈춤</p><pre><code data-lang="text">$ pnx 08-assert.pnx
+3 of 4: 75%
+08-assert.pnx:3: failed
+  part int = 3
+  whole int = 0
+called by
+  08-assert.pnx:7
+</code></pre></div><div class="box qa"><p class="box-title">문답</p><p><strong>물음. 무엇을 실패로, 무엇을 결함으로 할지 어떻게 고르는가?</strong></p><p>답. 바깥에서 온 자료 때문에 일어나는 일(사용자의 입력, 파일, 네트워크)은 실패다. 프로그램을 고쳐야만 사라지는 일(잘못 계산한 번호, 지키지 않은 약속)은 결함이다.</p></div><div class="box qa"><p class="box-title">문답</p><p><strong>물음. 내 프로시저가 새 종류의 실패를 알리고 싶다. 이름을 새로 만들 수 있는가?</strong></p><p>답. 만들 수 있다. <code>err 이름</code> 은 그 모듈의 새 실패 코드를 선언한다. 열두 이름과 똑같이 <code>fail</code> 로 내고, <code>or_else to e</code> 로 받고, <code>eq</code> 나 <code>match</code> 로 견주고, <code>err_text</code> 로 이름을 읽는다.</p></div><div class="example run"><p class="ex-file"><code>08-own-codes.pnx</code></p><pre><code data-lang="pinax"><span>use</span> io .
+<span>use</span> <span>str</span> .
+<span>err</span> too_short
+<span>err</span> too_long
+<span>def</span> check_password p <span>str</span> <span>or</span> <span>fail</span> <span>do</span>
+  p <span>str</span>.len <span>8</span> lt <span>if</span> too_short <span>fail</span> <span>end</span>
+  p <span>str</span>.len <span>32</span> gt <span>if</span> too_long <span>fail</span> <span>end</span>
+<span>end</span>
+<span>def</span> try p <span>str</span> <span>do</span>
+  p check_password <span>or_else</span> <span>to</span> e <span>args</span> <span>"refused: "</span> e err_text . <span>cat</span> io.println <span>return</span> <span>end</span>
+  <span>"accepted"</span> io.println
+<span>end</span>
+<span>"abc"</span> try
+<span>"a password of more than thirty-two bytes"</span> try
+<span>"abcdefg8"</span> try
+</code></pre><p class="ex-label">출력</p><pre><code data-lang="text">$ pnx 08-own-codes.pnx
+refused: too_short
+refused: too_long
+accepted
+</code></pre></div><p>까닭이 둘인 실패를 같은 코드 하나로 내면, 받는 쪽은 둘을 가를 수 없다. 둘 다 <code>err.range</code> 인 “너무 짧음”과 “너무 김”이 그렇다. 까닭마다 코드를 하나씩 선언한다. 호스트도 그 이름을 받는다(<code>pinax_error_text</code>). 번호는 <code>0x400</code> 부터 선언한 차례대로 붙으므로 번호에 기대지 말고 이름을 읽는다.</p><div class="box summary"><p class="box-title">정리</p><ul><li>실패할 수 있는 프로시저 뒤에는 <code>or_fail</code> <code>or_return</code> <code>or_else</code> 가 와야 한다(표준 11.2).</li><li><code>err 이름</code> 은 그 모듈의 실패 코드를 선언하고, <code>err_text</code> 는 그 이름을 준다(8.14).</li><li><code>or_else</code> 의 몸은 성공했을 때의 결과를 대신 남긴다(11.2).</li><li><code>or_fail</code> 과 <code>fail</code> 은 <code>or fail</code> 서명 안에서만, 정의 밖에서는 <code>or_else</code> 만 쓴다(11.2).</li><li>결함은 실행을 멈추고, 실행이 연 핸들은 처리기가 닫는다(11.3).</li><li>넘침과 0 으로 나눔을 실패로 받으려면 <code>chk_</code> 프로시저를 쓴다(15.1).</li></ul></div>
+<div class="nav"><a href="08.html">← 이전</a><span class="sp"></span><a href="index.html">차례로</a><span class="sp"></span><a href="10.html">다음 →</a></div>
+</div></main>
+<script type="application/json" id="doc-data">{"lang": "ko", "other": "../html-en/", "ver": "v0.44.1", "toc_full": "toc.html", "pdf": "https://github.com/rubidus-api/pinax_lang/releases/download/v0.44.1/pinax-manual-v0.44.1-ko.pdf", "repo": "https://github.com/rubidus-api/pinax_lang", "home": "https://rubidus-api.github.io/", "repos": "https://github.com/rubidus-api", "t_repo": "이 매뉴얼의 GitHub 저장소", "t_home": "rubidus-api.github.io --- 공개된 모든 프로젝트", "t_repos": "github.com/rubidus-api --- 모든 저장소", "links": [], "colors": true, "search_none": "찾은 것이 없다"}</script><script src="/kit/v1/doc.js" onerror="var s=document.createElement('script');s.src='../assets/kit/v1/doc.js';document.body.appendChild(s)"></script></body></html>

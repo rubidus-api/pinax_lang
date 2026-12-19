@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>4 Locals and flow — Pinax Manual</title><link rel="alternate" hreflang="ko" href="../../ko/manual/"><link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml"><style>@font-face { font-family:"Doc Serif"; src:url("../../fonts/serif.woff2") format("woff2");
+  font-weight:400; font-style:normal; font-display:swap;
+  unicode-range:U+0000-024F,U+2000-206F,U+20A0-20BF,U+2100-21FF,U+2190-2BFF; }
+@font-face { font-family:"Doc Serif"; src:url("../../fonts/serif-bold.woff2") format("woff2");
+  font-weight:700; font-style:normal; font-display:swap;
+  unicode-range:U+0000-024F,U+2000-206F,U+20A0-20BF,U+2100-21FF,U+2190-2BFF; }
+@font-face { font-family:"Doc Serif"; src:url("../../fonts/serif-italic.woff2") format("woff2");
+  font-weight:400; font-style:italic; font-display:swap;
+  unicode-range:U+0000-024F,U+2000-206F,U+20A0-20BF,U+2100-21FF,U+2190-2BFF; }
+@font-face { font-family:"Doc Serif"; src:url("../../fonts/serif-kr.woff2") format("woff2");
+  font-weight:400; font-style:normal; font-display:swap; }
+@font-face { font-family:"Doc Serif"; src:url("../../fonts/serif-kr-bold.woff2") format("woff2");
+  font-weight:700; font-style:normal; font-display:swap; }
+@font-face { font-family:"Doc Sans"; src:url("../../fonts/sans.woff2") format("woff2");
+  font-weight:400; font-style:normal; font-display:swap;
+  unicode-range:U+0000-024F,U+2000-206F,U+20A0-20BF,U+2100-21FF,U+2190-2BFF; }
+@font-face { font-family:"Doc Sans"; src:url("../../fonts/sans-bold.woff2") format("woff2");
+  font-weight:700; font-style:normal; font-display:swap;
+  unicode-range:U+0000-024F,U+2000-206F,U+20A0-20BF,U+2100-21FF,U+2190-2BFF; }
+@font-face { font-family:"Doc Sans"; src:url("../../fonts/sans-kr.woff2") format("woff2");
+  font-weight:400; font-style:normal; font-display:swap; }
+@font-face { font-family:"Doc Sans"; src:url("../../fonts/sans-kr-bold.woff2") format("woff2");
+  font-weight:700; font-style:normal; font-display:swap; }
+@font-face { font-family:"Doc Mono"; src:url("../../fonts/mono.woff2") format("woff2");
+  font-weight:400; font-style:normal; font-display:swap; }
+@font-face { font-family:"Doc Mono"; src:url("../../fonts/mono-bold.woff2") format("woff2");
+  font-weight:700; font-style:normal; font-display:swap; }
+@font-face { font-family:"Doc Mono En"; src:url("../../fonts/mono-en.woff2") format("woff2");
+  font-weight:400; font-style:normal; font-display:swap; }
+@font-face { font-family:"Doc Mono En"; src:url("../../fonts/mono-en-bold.woff2") format("woff2");
+  font-weight:700; font-style:normal; font-display:swap; }
+</style><link rel="stylesheet" href="/kit/v1/doc.css" onerror="this.onerror=null;this.href='../assets/kit/v1/doc.css'"><style>div.box { border-left:3px solid var(--box-rule); background:var(--box-bg); padding:.4rem .9rem; margin:1rem 0; }
+div.box.mistake { border-left-color:var(--danger); }
+p.box-title { font-weight:700; margin:.2rem 0; }
+div.example p.ex-file, div.example p.ex-label { font-size:var(--fs-small); color:var(--muted); margin:.6rem 0 .2rem; }
+div.example.refused p.ex-label, div.example.fault p.ex-label { color:var(--danger); }
+div.example.refused pre:last-child, div.example.fault pre:last-child { border-left:3px solid var(--danger); }
+main h1.doc-title, main p.doc-sub { display:none; }
+</style>
+<script>(function(){try{var L=localStorage,o='doc-read';if(o&&o!=='doc-read'&&L.getItem(o)!==null&&L.getItem('doc-read')===null){var v=JSON.parse(L.getItem(o)||'{}');delete v.width;L.setItem('doc-read',JSON.stringify(v));L.removeItem(o);}var s=JSON.parse(L.getItem('doc-read')||'{}');var r=document.documentElement;if(s.theme&&s.theme!=='auto')r.setAttribute('data-theme',s.theme);if(s.fg)r.style.setProperty('--fg',s.fg);if(s.bg)r.style.setProperty('--bg',s.bg);if(s.link)r.style.setProperty('--link',s.link);if(s.width==='fit')r.setAttribute('data-measure','fit');if(s.layout==='desktop'||s.layout==='mobile')r.setAttribute('data-layout',s.layout);if(s.layout==='desktop'){var m=document.querySelector('meta[name=viewport]');if(m)m.setAttribute('content','width=1100');}}catch(e){}})();</script></head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<div class="bar"><button class="menu-btn" id="set-open" type="button" aria-expanded="false" aria-controls="here-panel" aria-label="Menu" title="Menu">☰</button><a class="back" href="index.html" title="Back">← <span class="lbl">Back</span></a><span class="place"><strong><a href="index.html">Pinax Manual</a></strong><span class="cur"> › ch. 4</span></span><span class="bar-nav"><a class="nb prev" href="04.html">‹ <span class="lbl">Prev</span></a><a class="nb toc" href="index.html"><span class="lbl">TOC</span></a><a class="nb next" href="06.html"><span class="lbl">Next</span> ›</a></span></div><div id="here-panel" class="here-panel" hidden><div class="here-head"><strong>Contents of this chapter</strong></div><div class="here-body"><a class="lv3" href="#s4-1"><span class="tf-no">4.1</span>Locals</a><a class="lv3" href="#s4-2"><span class="tf-no">4.2</span>Branches</a><a class="lv3" href="#s4-3"><span class="tf-no">4.3</span>Loops</a><a class="lv3" href="#s4-4"><span class="tf-no">4.4</span>Choosing</a><a class="lv3" href="#s4-5"><span class="tf-no">4.5</span>Rails and blocks</a><a class="lv3" href="#s4-6"><span class="tf-no">4.6</span>Procedures as values</a><a class="lv3" href="#s4-7"><span class="tf-no">4.7</span>Procedures that make control structures</a></div></div>
+<main id="content"><div class="wrap">
+<h2>4 Locals and flow</h2><div class="box opening"><p><strong>Builds on</strong>: Chapter 3 (signatures, named inputs).</p><p><strong>Questions this chapter answers</strong></p><ul><li>When is a local made, and how far is it visible?</li><li>How are <code>if</code>, <code>loop</code> and <code>match</code> written, and what must they keep about the stack?</li><li>What is the short way to write a loop over an array?</li><li>How is a procedure given as a value?</li><li>How is a control structure such as <code>retry</code> made a procedure?</li></ul></div><h3 id="s4-1">4.1 Locals<a class="plink" href="#s4-1" aria-label="Link to this section" title="Link to this section">#</a></h3><p>In a body, <code>to NAME</code> puts the top value into that name. The first time a name is used, a local of the value’s type is made; there is no separate line that declares it.</p><div class="example run"><p class="ex-file"><code>04-locals.pnx</code></p><pre><code data-lang="pinax"><span>use</span> io .
+<span>def</span> describe a <span>int</span>, b <span>int</span>, c <span>int</span> <span>gives</span> <span>str</span> <span>do</span>
+  a b add c add <span>to</span> total
+  total <span>3</span> div <span>to</span> mean
+  a b max c max <span>to</span> top
+  <span>args</span> <span>"total "</span> total <span>", mean "</span> mean <span>", largest "</span> top . <span>cat</span>
+<span>end</span>
+<span>3</span> <span>9</span> <span>6</span> describe io.println
+</code></pre><p class="ex-label">Output</p><pre><code data-lang="text">$ pnx 04-locals.pnx
+total 18, mean 6, largest 9
+</code></pre></div><p><code>to</code> <strong>takes</strong> the top value off the stack and keeps it in the name. Using the name puts the value back on. Instead of holding values on the stack for long, keep them in names and take them out when needed.</p><table><thead><tr><th><strong>Token</strong></th><th><strong>Stack after it</strong></th><th><strong>What happened</strong></th></tr></thead><tbody><tr><td><code>a b add</code></td><td><code>12</code></td><td><code>a</code> is 3, <code>b</code> is 9.</td></tr><tr><td><code>c add</code></td><td><code>18</code></td><td><code>c</code> is 6.</td></tr><tr><td><code>to total</code></td><td><code>—</code></td><td>Takes 18 off and keeps it in a new local <code>total</code>. The stack is empty.</td></tr><tr><td><code>total 3 div</code></td><td><code>6</code></td><td>Using <code>total</code> puts 18 on; it is divided by 3.</td></tr><tr><td><code>to mean</code></td><td><code>—</code></td><td>Keeps 6 in <code>mean</code>.</td></tr></tbody></table><p>A local is visible from where it is first stored to the end of the branch, loop or block around it. A name first made inside a branch cannot be read outside it: coming by the other branch, it would hold no value.</p><div class="example refused"><p class="ex-file"><code>04-scope.pnx</code></p><pre><code data-lang="pinax"><span>use</span> io .
+<span>def</span> f n <span>int</span> <span>gives</span> <span>int</span> <span>do</span>
+  n <span>0</span> gt <span>if</span> n <span>2</span> mul <span>to</span> doubled <span>end</span>
+  doubled
+<span>end</span>
+</code></pre><p class="ex-label">Refused</p><pre><code data-lang="text">$ pnx 04-scope.pnx
+04-scope.pnx:4:3: this name is not declared before this place
+</code></pre></div><p>A global is stored with <code>set</code>, not <code>to</code>; <code>to</code> stores only into locals.</p><div class="example run"><p class="ex-file"><code>04-store-global.pnx</code></p><pre><code data-lang="pinax"><span>use</span> io .
+<span>global</span> total <span>int</span>
+<span>def</span> add_to_total n <span>int</span> <span>do</span> total n add set total <span>end</span>     <span>rem set: a global is written with set</span>
+<span>3</span> add_to_total
+<span>4</span> add_to_total
+<span>args</span> <span>"total "</span> total . <span>cat</span> io.println
+</code></pre><p class="ex-label">Output</p><pre><code data-lang="text">$ pnx 04-store-global.pnx
+total 7
+</code></pre></div><div class="box mistake"><p class="box-title">Common mistake: Storing into a global with <code>to total</code></p><code>to</code> with the name of a global is refused, and the message names <code>set</code>. A global cannot be hidden, so no local of that name can be made; the rule also keeps a <code>to</code> meant to make a local from changing a global silently.<div class="example refused"><p class="ex-file"><code>04-store-global-bare.pnx</code></p><pre><code data-lang="pinax"><span>global</span> total <span>int</span>
+<span>def</span> add_to_total n <span>int</span> <span>do</span> total n add <span>to</span> total <span>end</span>
+</code></pre><p class="ex-label">Refused</p><pre><code data-lang="text">$ pnx 04-store-global-bare.pnx
+04-store-global-bare.pnx:2:42: this name is a global; a global is written with set: value set name
+</code></pre></div></div><h3 id="s4-2">4.2 Branches<a class="plink" href="#s4-2" aria-label="Link to this section" title="Link to this section">#</a></h3><p><code>condition if … else … end</code> looks at the <code>bool</code> on top and runs one side. Both branches shall leave the same stack; a branch that leaves with <code>return</code> does not need to match.</p><div class="example run"><p class="ex-file"><code>04-if.pnx</code></p><pre><code data-lang="pinax"><span>use</span> io .
+<span>def</span> grade score <span>int</span> <span>gives</span> <span>str</span> <span>do</span>
+  score <span>90</span> ge <span>if</span> <span>"A"</span> <span>return</span> <span>end</span>
+  score <span>80</span> ge <span>if</span> <span>"B"</span> <span>return</span> <span>end</span>
+  score <span>70</span> ge <span>if</span> <span>"C"</span> <span>else</span> <span>"F"</span> <span>end</span>
+<span>end</span>
+<span>95</span> grade io.println
+<span>82</span> grade io.println
+<span>40</span> grade io.println
+</code></pre><p class="ex-label">Output</p><pre><code data-lang="text">$ pnx 04-if.pnx
+A
+B
+F
+</code></pre></div><p><code>if</code> <strong>takes</strong> the <code>bool</code> off the top and chooses the way. The two branches have to leave the same stack because the code after <code>end</code> does not know which branch it came from. Whichever way it came, the stack must be the same for the processor to check what follows.</p><div class="example run"><p class="ex-file"><code>04-sign.pnx</code></p><pre><code data-lang="pinax"><span>use</span> io .
+<span>def</span> sign n <span>int</span> <span>gives</span> <span>str</span> <span>do</span>
+  n <span>0</span> lt <span>if</span>                     <span>rem lt leaves a bool; if takes it off the stack</span>
+    <span>"negative"</span>                  <span>rem this way leaves one str</span>
+  <span>else</span>
+    n <span>0</span> eq <span>if</span> <span>"zero"</span> <span>else</span> <span>"positive"</span> <span>end</span>   <span>rem and so does this way, whichever inner way it takes</span>
+  <span>end</span>                           <span>rem both ways meet here with one str on the stack</span>
+<span>end</span>
+<span>-4</span> sign io.println
+<span>0</span> sign io.println
+<span>9</span> sign io.println
+</code></pre><p class="ex-label">Output</p><pre><code data-lang="text">$ pnx 04-sign.pnx
+negative
+zero
+positive
+</code></pre></div><table><thead><tr><th><strong>Token</strong></th><th><strong>Stack after it</strong></th><th><strong>What happened</strong></th></tr></thead><tbody><tr><td><code>n 0 lt</code></td><td><code>true</code></td><td>With <code>n</code> at −4 the comparison leaves <code>true</code>.</td></tr><tr><td><code>if</code></td><td><code>—</code></td><td>Takes the <code>bool</code> off and goes to the first branch.</td></tr><tr><td><code>"negative"</code></td><td><code>"negative"</code></td><td>This branch leaves one <code>str</code>.</td></tr><tr><td><code>end</code></td><td><code>"negative"</code></td><td>The <code>else</code> branch also leaves one <code>str</code>, so the two ways agree.</td></tr></tbody></table><p>An <code>if</code> without <code>else</code> shall leave the stack as it was. Leaving out the <code>else</code> of an <code>if</code> that leaves a value is refused.</p><div class="example refused"><p class="ex-file"><code>04-if-unequal.pnx</code></p><pre><code data-lang="pinax"><span>use</span> io .
+<span>def</span> label n <span>int</span> <span>gives</span> <span>str</span> <span>do</span> n <span>0</span> lt <span>if</span> <span>"negative"</span> <span>end</span> <span>end</span>
+</code></pre><p class="ex-label">Refused</p><pre><code data-lang="text">$ pnx 04-if-unequal.pnx
+04-if-unequal.pnx:2:51: an if without else must leave the stack as it found it
+</code></pre></div><h3 id="s4-3">4.3 Loops<a class="plink" href="#s4-3" aria-label="Link to this section" title="Link to this section">#</a></h3><p><code>loop … end</code> repeats. Inside it, <code>break .</code> leaves the loop and <code>continue .</code> goes on to the next turn. A condition is written with <code>if</code>: <code>i n gt if break . end</code>. One turn shall leave the stack as it found it — so the values a loop makes are gathered in locals.</p><div class="example run"><p class="ex-file"><code>04-loop.pnx</code></p><pre><code data-lang="pinax"><span>use</span> io .
+<span>def</span> collatz n <span>int</span> <span>gives</span> <span>int</span> <span>do</span>              <span>rem steps to reach 1</span>
+  <span>0</span> <span>to</span> steps
+  <span>loop</span>
+    n <span>1</span> eq <span>if</span> <span>break</span> . <span>end</span>
+    n <span>2</span> mod <span>0</span> eq <span>if</span> n <span>2</span> div <span>else</span> n <span>3</span> mul <span>1</span> add <span>end</span> <span>to</span> n
+    steps <span>1</span> add <span>to</span> steps
+  <span>end</span>
+  steps
+<span>end</span>
+<span>args</span> <span>"27 takes "</span> <span>27</span> collatz <span>" steps"</span> . <span>cat</span> io.println
+</code></pre><p class="ex-label">Output</p><pre><code data-lang="text">$ pnx 04-loop.pnx
+27 takes 111 steps
+</code></pre></div><p>One turn leaves the stack as it found it for the same reason. The head of the loop sees the stack both when the loop is first entered and when a turn comes back, and both must be the same. If each turn piled up one more value, the processor, which cannot know how many turns there will be, could not fix the depth of the stack. So the values a loop makes are gathered in locals.</p><div class="example run"><p class="ex-file"><code>04-loop-sum.pnx</code></p><pre><code data-lang="pinax"><span>use</span> io .
+<span>use</span> <span>str</span> .
+<span>def</span> sum_to n <span>int</span> <span>gives</span> <span>int</span> <span>do</span>
+  <span>0</span> <span>to</span> total                    <span>rem what the loop builds lives in locals, not on the stack</span>
+  <span>1</span> <span>to</span> i
+  <span>loop</span>
+    i n gt <span>if</span> <span>break</span> . <span>end</span>                <span>rem leave once i passes n</span>
+    total i add <span>to</span> total        <span>rem the stack is empty again at the end of the turn</span>
+    i <span>1</span> add <span>to</span> i
+  <span>end</span>
+  total
+<span>end</span>
+<span>10</span> sum_to <span>str</span>.to_str io.println
+</code></pre><p class="ex-label">Output</p><pre><code data-lang="text">$ pnx 04-loop-sum.pnx
+55
+</code></pre></div><div class="example refused"><p class="ex-file"><code>04-loop-leaves.pnx</code></p><pre><code data-lang="pinax"><span>def</span> count_up n <span>int</span> <span>gives</span> <span>int</span> <span>do</span>
+  <span>0</span> <span>to</span> i
+  <span>loop</span>
+    i n ge <span>if</span> <span>break</span> . <span>end</span>
+    i <span>1</span> add                     <span>rem a new value each turn, and nothing takes it</span>
+  <span>end</span>
+  i
+<span>end</span>
+</code></pre><p class="ex-label">Refused</p><pre><code data-lang="text">$ pnx 04-loop-leaves.pnx
+04-loop-leaves.pnx:6:3: one turn of a loop must leave the stack as it found it
+</code></pre></div><p><code>count_up</code> makes a value with <code>i 1 add</code> every turn, and nothing takes it. With <code>to i</code> after it the value goes into <code>i</code> and the stack is as it was at the start of the turn.</p><p>A named loop can be left all at once from an inner loop.</p><div class="example run"><p class="ex-file"><code>04-named-loop.pnx</code></p><pre><code data-lang="pinax"><span>use</span> io .
+<span>def</span> is_prime n <span>int</span> <span>gives</span> <span>bool</span> <span>do</span>
+  n <span>2</span> lt <span>if</span> <span>false</span> <span>return</span> <span>end</span>
+  <span>2</span> <span>to</span> d
+  <span>loop</span>
+    d d mul n gt <span>if</span> <span>true</span> <span>return</span> <span>end</span>
+    n d mod <span>0</span> eq <span>if</span> <span>false</span> <span>return</span> <span>end</span>
+    d <span>1</span> add <span>to</span> d
+  <span>end</span>
+<span>end</span>
+<span>def</span> first_pair target <span>int</span> <span>gives</span> <span>str</span> <span>do</span>       <span>rem the first a &lt; b &lt;= 20, both prime, with a + b = target</span>
+  <span>2</span> <span>to</span> a
+  <span>0</span> <span>to</span> b
+  <span>loop</span>
+    a <span>1</span> add <span>to</span> b
+    <span>loop</span>
+      b <span>20</span> gt <span>if</span> <span>break</span> . <span>end</span>
+      a is_prime b is_prime and a b add target eq and <span>if</span> <span>break</span> <span>2</span> . <span>end</span>
+      b <span>1</span> add <span>to</span> b
+    <span>end</span>
+    a <span>1</span> add <span>to</span> a
+    a <span>20</span> gt <span>if</span> <span>"none"</span> <span>return</span> <span>end</span>
+  <span>end</span>
+  <span>args</span> a <span>" + "</span> b . <span>cat</span>
+<span>end</span>
+<span>26</span> first_pair io.println
+</code></pre><p class="ex-label">Output</p><pre><code data-lang="text">$ pnx 04-named-loop.pnx
+7 + 19
+</code></pre></div><div class="box qa"><p class="box-title">Q&amp;A</p><p><strong>Q. Can I give the number of loops to leave instead?</strong></p><p>A. No. With a number, wrapping a loop in one more would quietly leave another loop. A name cannot do that.</p></div><h3 id="s4-4">4.4 Choosing<a class="plink" href="#s4-4" aria-label="Link to this section" title="Link to this section">#</a></h3><p><code>match</code> compares an <code>int</code> or <code>str</code> with the values of its branches. A branch is <code>when VALUE do … end</code>; several values for one branch stand after <code>when</code> one after another. What to do when nothing matches goes in <code>otherwise</code>; with no <code>otherwise</code> and no match, it is a fault.</p><div class="example run"><p class="ex-file"><code>04-case.pnx</code></p><pre><code data-lang="pinax"><span>use</span> io .
+<span>def</span> day_kind day <span>str</span> <span>gives</span> <span>str</span> <span>do</span>
+  day <span>match</span>
+    <span>when</span> <span>"sat"</span> <span>"sun"</span> <span>do</span> <span>"weekend"</span> <span>end</span>
+    <span>when</span> <span>"mon"</span> <span>"tue"</span> <span>"wed"</span> <span>"thu"</span> <span>"fri"</span> <span>do</span> <span>"weekday"</span> <span>end</span>
+    <span>otherwise</span> <span>"not a day"</span> <span>end</span>
+  <span>end</span>
+<span>end</span>
+<span>"sun"</span> day_kind io.println
+<span>"wed"</span> day_kind io.println
+<span>"xyz"</span> day_kind io.println
+</code></pre><p class="ex-label">Output</p><pre><code data-lang="text">$ pnx 04-case.pnx
+weekend
+weekday
+not a day
+</code></pre></div><p>The values of the branches are literals or <code>const</code>s of this source. Constants of modules such as <code>err.full</code> or <code>json.key</code> cannot be <code>match</code> values; compare them with <code>eq</code>.</p><h3 id="s4-5">4.5 Rails and blocks<a class="plink" href="#s4-5" aria-label="Link to this section" title="Link to this section">#</a></h3><p>A loop over an array or a list is written with a <strong>rail</strong> and a <strong>combining procedure</strong> instead. The name of the array is the rail, and a <code>do … end</code> block after it, with a procedure such as <code>each</code>, <code>count</code> or <code>fold</code>, takes it. The block is expanded in place, so it can use the locals around it.</p><div class="example run"><p class="ex-file"><code>04-rails.pnx</code></p><pre><code data-lang="pinax"><span>use</span> io .
+<span>use</span> <span>str</span> .
+<span>array</span> temps <span>int</span> <span>7</span>
+<span>assign</span> temps (<span>12</span>, <span>15</span>, <span>9</span>, <span>21</span>, <span>18</span>, <span>7</span>, <span>14</span>)
+<span>args</span> <span>"sum "</span> temps sum <span>", above 13: "</span> temps <span>do</span> <span>to</span> t t <span>13</span> gt <span>end</span> count . <span>cat</span> io.println
+<span>args</span> <span>"max "</span> temps maximum <span>or_else</span> <span>to</span> e <span>0</span> <span>end</span> <span>", min "</span> temps minimum <span>or_else</span> <span>to</span> e <span>0</span> <span>end</span> . <span>cat</span> io.println
+temps <span>do</span> <span>to</span> i <span>to</span> t <span>args</span> <span>"day "</span> i <span>": "</span> t . <span>cat</span> io.println <span>end</span> each_index
+<span>def</span> spread <span>gives</span> <span>int</span> <span>do</span> <span>0</span> temps <span>do</span> <span>to</span> t <span>to</span> acc acc t <span>10</span> sub abs add <span>end</span> fold <span>end</span>
+<span>args</span> <span>"distance from 10, added up: "</span> spread . <span>cat</span> io.println
+</code></pre><p class="ex-label">Output</p><pre><code data-lang="text">$ pnx 04-rails.pnx
+sum 96, above 13: 4
+max 21, min 7
+day 0: 12
+day 1: 15
+day 2: 9
+day 3: 21
+day 4: 18
+day 5: 7
+day 6: 14
+distance from 10, added up: 34
+</code></pre></div><p><code>lo hi range</code> is a rail too (<code>hi</code> is not included). <code>fold</code> takes a first value before the rail, and its block takes (the value so far, an element) and gives the new value.</p><p>The block of <code>each</code>, <code>each_index</code> or <code>times</code> is left early with <code>break .</code> (and <code>continue .</code> goes to the next element), as a loop is; <code>do to NAME … end</code> takes the element into a name. The rail stops and the code after the procedure runs. A search that stops at the first hit is written so.</p><div class="example run"><p class="ex-file"><code>04-leave-each.pnx</code></p><pre><code data-lang="pinax"><span>use</span> io .
+<span>array</span> prices <span>int</span> <span>6</span>
+<span>def</span> load_prices <span>do</span>
+  <span>0</span> <span>6</span> range <span>do</span> <span>to</span> i i <span>7</span> mul <span>3</span> add i set prices <span>end</span> each
+<span>end</span>
+<span>def</span> first_over limit <span>int</span> <span>gives</span> r <span>int</span> <span>do</span>
+  <span>-1</span> <span>to</span> found
+  prices <span>do</span> <span>to</span> i <span>to</span> p
+    p limit gt <span>if</span> i <span>to</span> found <span>break</span> . <span>end</span>
+  <span>end</span> each_index
+  found
+<span>end</span>
+load_prices
+<span>args</span> <span>"first over 20 at "</span> <span>20</span> first_over . <span>cat</span> io.println
+<span>args</span> <span>"first over 99 at "</span> <span>99</span> first_over . <span>cat</span> io.println
+</code></pre><p class="ex-label">Output</p><pre><code data-lang="text">$ pnx 04-leave-each.pnx
+first over 20 at 3
+first over 99 at -1
+</code></pre></div><p>A rail is shaped with adapters: <code>skip N</code>, <code>head N</code>, <code>step N</code> and <code>rev</code>. They apply in the order written and the loop is still one. An <code>N</code> that is an expression ends with a comma.</p><div class="example run"><p class="ex-file"><code>04-rail-adapters.pnx</code></p><pre><code data-lang="pinax"><span>use</span> io .
+<span>use</span> <span>str</span> .
+<span>array</span> scores <span>int</span> <span>8</span>
+<span>assign</span> scores (<span>10</span>, <span>20</span>, <span>30</span>, <span>40</span>, <span>50</span>, <span>60</span>, <span>70</span>, <span>80</span>)
+<span>def</span> show n <span>int</span> <span>do</span> <span>" "</span> io.print n <span>str</span>.to_str io.print <span>end</span>
+<span>0</span> <span>10</span> range step <span>3</span> <span>do</span> <span>to</span> i i show <span>end</span> each <span>""</span> io.println          <span>rem 0 3 6 9</span>
+scores skip <span>2</span> head <span>3</span> <span>do</span> <span>to</span> s s show <span>end</span> each <span>""</span> io.println       <span>rem the third to the fifth</span>
+scores head <span>3</span> skip <span>1</span> <span>do</span> <span>to</span> s s show <span>end</span> each <span>""</span> io.println       <span>rem the second and the third</span>
+scores rev head <span>3</span> <span>do</span> <span>to</span> s s show <span>end</span> each <span>""</span> io.println          <span>rem from the last</span>
+<span>0</span> <span>20</span> range skip <span>2</span> <span>3</span> add, head <span>4</span> step <span>2</span> <span>do</span> <span>to</span> i i show <span>end</span> each <span>""</span> io.println   <span>rem N may be code, ended by a comma</span>
+scores skip <span>1</span> head <span>3</span> sum show <span>""</span> io.println                      <span>rem 20 + 30 + 40</span>
+</code></pre><p class="ex-label">Output</p><pre><code data-lang="text">$ pnx 04-rail-adapters.pnx
+ 0 3 6 9
+ 30 40 50
+ 20 30
+ 80 70 60
+ 5 7
+ 90
+</code></pre></div><p><code>scores skip 2 head 3</code> is the third to the fifth, <code>scores head 3 skip 1</code> the second and the third: the order changes the meaning. <code>step</code> and <code>rev</code> are for <strong>closed rails</strong> (<code>range</code>, an array, a list: the length is known and any place can be read); <code>skip</code> and <code>head</code> also work on <strong>open rails</strong> (<code>str.words</code>, <code>str.lines</code> …: the pieces come one after another). <code>step</code> comes last.</p><p>There are adapters with a block too: <code>do to s s 4 gt end filter</code> (keep), <code>skip_while</code>, <code>head_while</code>, <code>map</code> (change to another value: of the same type, or a value type such as <code>int</code>, <code>bool</code> or <code>float</code>). They run inside the loop for each element and work on open rails too: <code>scores do to s s 4 gt end filter do to s s 100 mul end map sum</code>. Two arrays are walked side by side with <code>xs ys zip do to y to x ... end each</code>, and <code>0 n range xs zip</code> gives the number with the cell.</p><h3 id="s4-6">4.6 Procedures as values<a class="plink" href="#s4-6" aria-label="Link to this section" title="Link to this section">#</a></h3><p>A block that is not given to a combining procedure is written <code>def signature do … end</code> and is a <strong>value</strong>: it can be kept in a local, returned, or given to a parameter of a <code>proc</code> type (<code>type NAME proc signature end</code>), and <code>call</code> calls it. Such a block sees no locals around it. To give a procedure of the program as a value, write <code>ref NAME</code>: the value is that procedure, with its signature.</p><div class="example run"><p class="ex-file"><code>04-word-values.pnx</code></p><pre><code data-lang="pinax"><span>use</span> io .
+<span>use</span> <span>str</span> .
+<span>def</span> up a <span>int</span>, b <span>int</span> <span>gives</span> <span>bool</span> <span>do</span> a b lt <span>end</span>
+<span>def</span> down a <span>int</span>, b <span>int</span> <span>gives</span> <span>bool</span> <span>do</span> a b gt <span>end</span>
+<span>type</span> Proc1 proc <span>int</span>, <span>int</span> <span>gives</span> <span>bool</span> <span>end</span> <span>def</span> best before Proc1, x <span>int</span>, y <span>int</span> <span>gives</span> <span>int</span> <span>do</span> y x before call <span>if</span> y <span>else</span> x <span>end</span> <span>end</span>
+<span>def</span> order_named how <span>str</span> <span>gives</span> Proc1 <span>or</span> <span>fail</span> <span>do</span>
+  how <span>match</span>
+    <span>when</span> <span>"up"</span> <span>do</span> <span>ref</span> up <span>end</span>
+    <span>when</span> <span>"down"</span> <span>do</span> <span>ref</span> down <span>end</span>
+    <span>otherwise</span> <span>err</span>.not_found <span>fail</span> <span>end</span>
+  <span>end</span>
+<span>end</span>
+<span>def</span> demo <span>or</span> <span>fail</span> <span>do</span>
+  <span>"up"</span> order_named <span>or_fail</span> <span>to</span> smallest_first
+  <span>"down"</span> order_named <span>or_fail</span> <span>to</span> largest_first
+  <span>args</span> <span>"smallest "</span> smallest_first <span>7</span> <span>3</span> best <span>", largest "</span> largest_first <span>7</span> <span>3</span> best . <span>cat</span> io.println
+<span>end</span>
+demo <span>or_else</span> <span>to</span> e e err_text io.println <span>end</span>
+</code></pre><p class="ex-label">Output</p><pre><code data-lang="text">$ pnx 04-word-values.pnx
+smallest 3, largest 7
+</code></pre></div><p>A procedure value can also live in a cell: a field of a record, a cell of an array or a list, or a <code>global</code> of the <code>proc</code> type. A table whose rows each carry their own procedure is a handler table, and the number-and-<code>match</code> that chose a procedure becomes one line, <code>r Route.run call</code>. A cell nothing was written to is none: ask it with <code>is_none</code>; calling none is the fault <code>range</code>.</p><div class="example run"><p class="ex-file"><code>04-proc-cells.pnx</code></p><pre><code data-lang="pinax"><span>use</span> io .
+<span>use</span> <span>str</span> .
+<span>type</span> Handler proc n <span>int</span> <span>gives</span> <span>int</span> <span>end</span>
+<span>def</span> double n <span>int</span> <span>gives</span> <span>int</span> <span>do</span> n <span>2</span> mul <span>end</span>
+<span>def</span> square n <span>int</span> <span>gives</span> <span>int</span> <span>do</span> n n mul <span>end</span>
+<span>record</span> Route
+  code <span>int</span>
+  run Handler                        <span>rem each row carries its own procedure</span>
+<span>end</span>
+<span>list</span> routes Route <span>4</span>
+<span>def</span> add_route code <span>int</span>, h Handler <span>or</span> <span>fail</span> <span>do</span>
+  routes add_row <span>or_fail</span> <span>to</span> r
+  code r <span>to</span> Route.code
+  h r <span>to</span> Route.run
+<span>end</span>
+<span>def</span> main <span>or</span> <span>fail</span> <span>do</span>
+  <span>200</span> <span>ref</span> double add_route <span>or_fail</span>
+  <span>201</span> <span>ref</span> square add_route <span>or_fail</span>
+  routes <span>do</span> <span>to</span> r
+    <span>args</span> <span>"route "</span> r Route.code <span>" gives "</span> <span>7</span> r Route.run call . <span>cat</span> io.println
+  <span>end</span> each
+  routes add_row <span>or_fail</span> <span>to</span> empty    <span>rem a new row has no handler yet</span>
+  empty Route.run is_none <span>if</span> <span>"the new row has no handler"</span> io.println <span>end</span>
+<span>end</span>
+main <span>or_else</span> <span>to</span> e e err_text io.println <span>end</span>
+</code></pre><p class="ex-label">Output</p><pre><code data-lang="text">$ pnx 04-proc-cells.pnx
+route 200 gives 14
+route 201 gives 49
+the new row has no handler
+</code></pre></div><div class="box qa"><p class="box-title">Q&amp;A</p><p><strong>Q. How is a procedure of the language, such as <code>str.starts_with</code>, given as a value?</strong></p><p>A. With the block’s signature written as types only: <code>def str, str gives bool do str.starts_with end</code>. Inputs written as types stay on the stack, so the procedure takes them as it is. Without a signature the block takes nothing, and the message shows both forms.</p></div><div class="box mistake"><p class="box-title">Common mistake: A <code>match</code> branch can hold the procedure itself: <code>when "prefix" do str.starts_with end</code></p>A branch runs its procedures; it does not make a value of them. There <code>str.starts_with</code> is called, and finds too few values on the stack. Make the value with a block: <code>when "prefix" do def str, str gives bool do str.starts_with end end</code>, or <code>ref NAME</code> for a procedure of the program.<div class="example refused"><p class="ex-file"><code>04-word-values-branch.pnx</code></p><pre><code data-lang="pinax"><span>use</span> <span>str</span> .
+<span>type</span> Proc1 proc <span>str</span>, <span>str</span> <span>gives</span> <span>bool</span> <span>end</span> <span>def</span> test_named how <span>str</span> <span>gives</span> Proc1 <span>or</span> <span>fail</span> <span>do</span>
+  how <span>match</span>
+    <span>when</span> <span>"prefix"</span> <span>do</span> <span>str</span>.starts_with <span>end</span>
+    <span>otherwise</span> <span>err</span>.not_found <span>fail</span> <span>end</span>
+  <span>end</span>
+<span>end</span>
+</code></pre><p class="ex-label">Refused</p><pre><code data-lang="text">$ pnx 04-word-values-branch.pnx
+04-word-values-branch.pnx:4:22: the stack does not hold enough values for this procedure
+</code></pre></div></div><div class="box qa"><p class="box-title">Q&amp;A</p><p><strong>Q. What if the two branches of <code>if</code> should leave values of different types?</strong></p><p>A. They cannot. The code after <code>if</code> does not know which branch ran, so both leave the same number of values of the same types. When one branch has a value and the other has not, that is a failure (chapter 8) or a row asked with <code>is_none</code> (chapter 7).</p></div><h3 id="s4-7">4.7 Procedures that make control structures<a class="plink" href="#s4-7" aria-label="Link to this section" title="Link to this section">#</a></h3><p>A block given to <code>each</code> reads and stores the locals around it, but the procedures that take such a block are fixed by the language. A block value can be given to any procedure, but it does not see the locals around it. An <strong>inline procedure</strong> does both. It is defined with <code>inline def</code>; with its last input written <code>act block effect end</code> it takes a block, which the body calls with <code>act call</code>. The caller writes the block right before the name, and in parentheses after <code>do</code> the locals around it that the block uses. A name written with <code>to</code> is also stored into.</p><div class="example run"><p class="ex-file"><code>04-inline.pnx</code></p><pre><code data-lang="pinax"><span>use</span> io .
+<span>use</span> <span>str</span> .
+<span>rem around: prints the label before the block and a bracket after it, also when the block fails</span>
+inline <span>def</span> around label <span>str</span>, act block <span>or</span> <span>fail</span> <span>end</span> <span>or</span> <span>fail</span> <span>do</span>
+  <span>"["</span> io.print  label io.print
+  defer <span>"]"</span> io.println <span>end</span>
+  act call <span>or_fail</span>
+<span>end</span>
+<span>def</span> parse_all a <span>str</span>, b <span>str</span> <span>gives</span> <span>int</span> <span>or</span> <span>fail</span> <span>do</span>
+  <span>0</span> <span>to</span> total
+  <span>"a"</span> <span>do</span> (a, <span>to</span> total) a <span>str</span>.to_int <span>or_fail</span> <span>to</span> x  total x add <span>to</span> total <span>end</span> around <span>or_fail</span>
+  <span>"b"</span> <span>do</span> (b, <span>to</span> total) b <span>str</span>.to_int <span>or_fail</span> <span>to</span> x  total x add <span>to</span> total <span>end</span> around <span>or_fail</span>
+  total
+<span>end</span>
+<span>"12"</span> <span>"30"</span> parse_all <span>or_else</span> <span>-1</span> <span>end</span> <span>str</span>.to_str io.println
+<span>"12"</span> <span>"x3"</span> parse_all <span>or_else</span> <span>-1</span> <span>end</span> <span>str</span>.to_str io.println
+</code></pre><p class="ex-label">Output</p><pre><code data-lang="text">$ pnx 04-inline.pnx
+[a]
+[b]
+42
+[a]
+[b]
+-1
+</code></pre></div><p>The body of <code>around</code> is expanded at every place it is called. So the block’s <code>or_fail</code> goes to the body’s <code>act call or_fail</code>, and the body’s <code>defer</code> runs when the block fails too. The names of the body (<code>label</code>) and of the caller (<code>a</code>, <code>total</code>) do not hide each other.</p><div class="box qa"><p class="box-title">Q&amp;A</p><p><strong>Q. Why must a block name the locals around it that it uses?</strong></p><p>A. The body that takes the block may be a library someone else wrote. The place of the call alone should show what the block reads and what it changes. So names that are only read and names that are stored into (<code>to</code>) are listed apart; a name used but not listed, or listed but not used, is refused.</p></div><div class="box mistake"><p class="box-title">Common mistake: A block given to an inline procedure sees every local around it, as the block of <code>each</code> does</p>It sees only those its list names. The block below does not list <code>n</code>.<div class="example refused"><p class="ex-file"><code>04-inline-sees-all.pnx</code></p><pre><code data-lang="pinax">inline <span>def</span> twice act block <span>end</span> <span>do</span> act call act call <span>end</span>
+<span>def</span> double n <span>int</span> <span>gives</span> <span>int</span> <span>do</span> <span>0</span> <span>to</span> t  <span>do</span> (<span>to</span> t) t n add <span>to</span> t <span>end</span> twice  t <span>end</span>
+</code></pre><p class="ex-label">Refused</p><pre><code data-lang="text">$ pnx 04-inline-sees-all.pnx
+04-inline-sees-all.pnx:2:51: this is a local outside the block; a block given to an inline procedure names the ones it uses: do (n, to total) ... end
+</code></pre></div>Write <code>do (n, to t) … end</code>.</div><div class="box qa"><p class="box-title">Q&amp;A</p><p><strong>Q. What does an inline procedure cost?</strong></p><p>A. Its body is copied at every place it is called, so it is not a value (<code>ref</code> is refused), and a large one used often makes the code larger. A block has no <code>return</code> and no <code>break</code> out of it: it runs to its end or fails.</p></div><div class="box summary"><p class="box-title">Summary</p><ul><li><code>to NAME</code> stores into a local, <code>set NAME</code> into a global (standard 9.4).</li><li>A name made inside a branch is not visible outside it (9.4).</li><li><code>to</code> takes the top value off into a name; using the name puts it back on (9.4).</li><li>The two branches of <code>if</code> and the branches of <code>match</code> leave the same stack; one turn of a loop leaves the stack it found (10).</li><li>Several loops are left at once with a count, <code>break 2 .</code> (10.2).</li><li>Arrays and lists are walked with rails: <code>each</code> <code>each_index</code> <code>count</code> <code>fold</code> <code>sum</code> … (10.6); the block of <code>each</code>, <code>each_index</code> or <code>times</code> is left with <code>break</code> (10.6 (4)).</li><li><code>ref NAME</code> is the procedure <code>NAME</code> as a value; any other procedure is given as <code>def signature do procedure end</code> (10.5).</li><li>A value of a <code>proc</code> type can be a field of a record, a cell of an array or a list, or a <code>global</code>; a cell not written is none (10.5).</li><li><code>inline def</code> defines a procedure expanded where it is called, which may take a block parameter (<code>act block … end</code>) (10.9).</li><li>A block given to an inline procedure sees only the locals around it listed in <code>do (a, to b)</code>, and stores only into those listed with <code>to</code> (10.9).</li></ul></div>
+<div class="nav"><a href="04.html">← Prev</a><span class="sp"></span><a href="index.html">Contents</a><span class="sp"></span><a href="06.html">Next →</a></div>
+</div></main>
+<script type="application/json" id="doc-data">{"lang": "en", "other": "../html-ko/", "ver": "v0.44.1", "toc_full": "toc.html", "pdf": "https://github.com/rubidus-api/pinax_lang/releases/download/v0.44.1/pinax-manual-v0.44.1-en.pdf", "repo": "https://github.com/rubidus-api/pinax_lang", "home": "https://rubidus-api.github.io/", "repos": "https://github.com/rubidus-api", "t_repo": "This manual on GitHub", "t_home": "rubidus-api.github.io --- every published project", "t_repos": "github.com/rubidus-api --- every repository", "links": [], "colors": true, "search_none": "Nothing found"}</script><script src="/kit/v1/doc.js" onerror="var s=document.createElement('script');s.src='../assets/kit/v1/doc.js';document.body.appendChild(s)"></script></body></html>

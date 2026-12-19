@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>5 Strings — Pinax Manual</title><link rel="alternate" hreflang="ko" href="../../ko/manual/"><link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml"><style>@font-face { font-family:"Doc Serif"; src:url("../../fonts/serif.woff2") format("woff2");
+  font-weight:400; font-style:normal; font-display:swap;
+  unicode-range:U+0000-024F,U+2000-206F,U+20A0-20BF,U+2100-21FF,U+2190-2BFF; }
+@font-face { font-family:"Doc Serif"; src:url("../../fonts/serif-bold.woff2") format("woff2");
+  font-weight:700; font-style:normal; font-display:swap;
+  unicode-range:U+0000-024F,U+2000-206F,U+20A0-20BF,U+2100-21FF,U+2190-2BFF; }
+@font-face { font-family:"Doc Serif"; src:url("../../fonts/serif-italic.woff2") format("woff2");
+  font-weight:400; font-style:italic; font-display:swap;
+  unicode-range:U+0000-024F,U+2000-206F,U+20A0-20BF,U+2100-21FF,U+2190-2BFF; }
+@font-face { font-family:"Doc Serif"; src:url("../../fonts/serif-kr.woff2") format("woff2");
+  font-weight:400; font-style:normal; font-display:swap; }
+@font-face { font-family:"Doc Serif"; src:url("../../fonts/serif-kr-bold.woff2") format("woff2");
+  font-weight:700; font-style:normal; font-display:swap; }
+@font-face { font-family:"Doc Sans"; src:url("../../fonts/sans.woff2") format("woff2");
+  font-weight:400; font-style:normal; font-display:swap;
+  unicode-range:U+0000-024F,U+2000-206F,U+20A0-20BF,U+2100-21FF,U+2190-2BFF; }
+@font-face { font-family:"Doc Sans"; src:url("../../fonts/sans-bold.woff2") format("woff2");
+  font-weight:700; font-style:normal; font-display:swap;
+  unicode-range:U+0000-024F,U+2000-206F,U+20A0-20BF,U+2100-21FF,U+2190-2BFF; }
+@font-face { font-family:"Doc Sans"; src:url("../../fonts/sans-kr.woff2") format("woff2");
+  font-weight:400; font-style:normal; font-display:swap; }
+@font-face { font-family:"Doc Sans"; src:url("../../fonts/sans-kr-bold.woff2") format("woff2");
+  font-weight:700; font-style:normal; font-display:swap; }
+@font-face { font-family:"Doc Mono"; src:url("../../fonts/mono.woff2") format("woff2");
+  font-weight:400; font-style:normal; font-display:swap; }
+@font-face { font-family:"Doc Mono"; src:url("../../fonts/mono-bold.woff2") format("woff2");
+  font-weight:700; font-style:normal; font-display:swap; }
+@font-face { font-family:"Doc Mono En"; src:url("../../fonts/mono-en.woff2") format("woff2");
+  font-weight:400; font-style:normal; font-display:swap; }
+@font-face { font-family:"Doc Mono En"; src:url("../../fonts/mono-en-bold.woff2") format("woff2");
+  font-weight:700; font-style:normal; font-display:swap; }
+</style><link rel="stylesheet" href="/kit/v1/doc.css" onerror="this.onerror=null;this.href='../assets/kit/v1/doc.css'"><style>div.box { border-left:3px solid var(--box-rule); background:var(--box-bg); padding:.4rem .9rem; margin:1rem 0; }
+div.box.mistake { border-left-color:var(--danger); }
+p.box-title { font-weight:700; margin:.2rem 0; }
+div.example p.ex-file, div.example p.ex-label { font-size:var(--fs-small); color:var(--muted); margin:.6rem 0 .2rem; }
+div.example.refused p.ex-label, div.example.fault p.ex-label { color:var(--danger); }
+div.example.refused pre:last-child, div.example.fault pre:last-child { border-left:3px solid var(--danger); }
+main h1.doc-title, main p.doc-sub { display:none; }
+</style>
+<script>(function(){try{var L=localStorage,o='doc-read';if(o&&o!=='doc-read'&&L.getItem(o)!==null&&L.getItem('doc-read')===null){var v=JSON.parse(L.getItem(o)||'{}');delete v.width;L.setItem('doc-read',JSON.stringify(v));L.removeItem(o);}var s=JSON.parse(L.getItem('doc-read')||'{}');var r=document.documentElement;if(s.theme&&s.theme!=='auto')r.setAttribute('data-theme',s.theme);if(s.fg)r.style.setProperty('--fg',s.fg);if(s.bg)r.style.setProperty('--bg',s.bg);if(s.link)r.style.setProperty('--link',s.link);if(s.width==='fit')r.setAttribute('data-measure','fit');if(s.layout==='desktop'||s.layout==='mobile')r.setAttribute('data-layout',s.layout);if(s.layout==='desktop'){var m=document.querySelector('meta[name=viewport]');if(m)m.setAttribute('content','width=1100');}}catch(e){}})();</script></head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<div class="bar"><button class="menu-btn" id="set-open" type="button" aria-expanded="false" aria-controls="here-panel" aria-label="Menu" title="Menu">☰</button><a class="back" href="index.html" title="Back">← <span class="lbl">Back</span></a><span class="place"><strong><a href="index.html">Pinax Manual</a></strong><span class="cur"> › ch. 5</span></span><span class="bar-nav"><a class="nb prev" href="05.html">‹ <span class="lbl">Prev</span></a><a class="nb toc" href="index.html"><span class="lbl">TOC</span></a><a class="nb next" href="07.html"><span class="lbl">Next</span> ›</a></span></div><div id="here-panel" class="here-panel" hidden><div class="here-head"><strong>Contents of this chapter</strong></div><div class="here-body"><a class="lv3" href="#s5-1"><span class="tf-no">5.1</span>Views: strings that do not copy</a><a class="lv3" href="#s5-2"><span class="tf-no">5.2</span>Stored text</a><a class="lv3" href="#s5-3"><span class="tf-no">5.3</span>Making new text, and buffers</a><a class="lv3" href="#s5-4"><span class="tf-no">5.4</span>Giving the region back</a><a class="lv3" href="#s5-5"><span class="tf-no">5.5</span>Bytes and characters</a><a class="lv3" href="#s5-6"><span class="tf-no">5.6</span>Character classes, and reading a decimal</a></div></div>
+<main id="content"><div class="wrap">
+<h2>5 Strings</h2><div class="box opening"><p><strong>Builds on</strong>: Chapter 2 (types of values), chapter 4 (rails and blocks).</p><p><strong>Questions this chapter answers</strong></p><ul><li>Why does cutting and splitting a string copy nothing?</li><li>How do <code>str</code> and <code>str N</code> differ, and when is each used?</li><li>Where do the bytes of new text go, and how are they given back?</li></ul></div><h3 id="s5-1">5.1 Views: strings that do not copy<a class="plink" href="#s5-1" aria-label="Link to this section" title="Link to this section">#</a></h3><p>A <code>str</code> value is a <strong>view</strong>. It points at where some bytes are and how many; it does not own them. So cutting (<code>str.take</code> <code>str.skip</code> <code>str.slice</code>), trimming (<code>str.trim</code>) and splitting (<code>str.cut</code> <code>str.split</code> <code>str.lines</code> <code>str.words</code>) copy no bytes at all; they give new views of parts of the original text.</p><div class="example run"><p class="ex-file"><code>05-views.pnx</code></p><pre><code data-lang="pinax"><span>use</span> io .
+<span>use</span> <span>str</span> .
+<span>rem Parse "key = value" lines without copying a byte.</span>
+<span>def</span> parse line <span>str</span> <span>do</span>
+  line <span>str</span>.trim <span>to</span> t
+  t <span>str</span>.is_empty t <span>"#"</span> <span>str</span>.starts_with <span>or</span> <span>if</span> <span>return</span> <span>end</span>      <span>rem blank lines and remarks</span>
+  t <span>"="</span> <span>str</span>.try_cut <span>or_else</span> <span>to</span> e <span>args</span> <span>"no '=' in: "</span> t . <span>cat</span> io.println <span>return</span> <span>end</span> <span>to</span> value <span>to</span> key
+  <span>args</span> <span>"["</span> key <span>str</span>.trim <span>"] = ["</span> value <span>str</span>.trim <span>"]"</span> . <span>cat</span> io.println
+<span>end</span>
+<span>text</span><span> </span><span>END</span>
+<span># settings</span>
+<span>name = Pinax</span>
+<span>  version= 1</span>
+
+<span>broken line</span>
+<span>END</span>
+<span>str</span>.lines <span>do</span> <span>to</span> l l parse <span>end</span> each
+</code></pre><p class="ex-label">Output</p><pre><code data-lang="text">$ pnx 05-views.pnx
+[name] = [Pinax]
+[version] = [1]
+no '=' in: broken line
+</code></pre></div><p>First a small example of what a view is. <code>head</code>, <code>tail</code> and <code>name</code> below all point at the bytes of the same literal. New bytes appear only when <code>cat</code> makes the text to print.</p><div class="example run"><p class="ex-file"><code>05-slices.pnx</code></p><pre><code data-lang="pinax"><span>use</span> io .
+<span>use</span> <span>str</span> .
+<span>def</span> show <span>do</span>
+  <span>"Hello, Pinax world"</span> <span>to</span> s         <span>rem s is a view of the 18 bytes of the literal</span>
+  s <span>5</span> <span>str</span>.take <span>to</span> head              <span>rem the first 5 bytes: "Hello", no copy</span>
+  s <span>7</span> <span>str</span>.skip <span>to</span> tail              <span>rem all but the first 7: "Pinax world", no copy</span>
+  tail <span>0</span> <span>5</span> <span>str</span>.slice <span>to</span> name        <span>rem bytes 0 up to 5 of tail: "Pinax"</span>
+  <span>args</span> <span>"["</span> head <span>"] ["</span> tail <span>"] ["</span> name <span>"]"</span> . <span>cat</span> io.println   <span>rem cat makes new bytes, in the region</span>
+  <span>args</span> <span>"lengths: "</span> s <span>str</span>.len <span>" "</span> head <span>str</span>.len <span>" "</span> name <span>str</span>.len . <span>cat</span> io.println
+<span>end</span>
+show
+</code></pre><p class="ex-label">Output</p><pre><code data-lang="text">$ pnx 05-slices.pnx
+[Hello] [Pinax world] [Pinax]
+lengths: 18 5 5
+</code></pre></div><table><thead><tr><th><strong>View</strong></th><th><strong>Points at</strong></th><th><strong>Length</strong></th></tr></thead><tbody><tr><td><code>s</code></td><td>the literal, from byte 0</td><td>18</td></tr><tr><td><code>head</code></td><td>the same place, from byte 0</td><td>5</td></tr><tr><td><code>tail</code></td><td>the same literal, from byte 7</td><td>11</td></tr><tr><td><code>name</code></td><td>byte 0 of <code>tail</code>, that is byte 7 of the literal</td><td>5</td></tr></tbody></table><p><code>05-views.pnx</code> above splits settings text into lines, trims each line and cuts it in two at <code>=</code>. Bytes move only when they are printed. <code>str.try_cut</code> fails when there is no <code>=</code>, so it is taken with <code>or_else</code>. <code>str.cut</code>, which does not fail, gives an empty text after the separator when there is none.</p><h3 id="s5-2">5.2 Stored text<a class="plink" href="#s5-2" aria-label="Link to this section" title="Link to this section">#</a></h3><p>A view cannot live longer than the bytes it points at. So places that live long — globals, cells of arrays, fields of records — cannot hold views; they use <strong>stored text</strong>, <code>str N</code>. A <code>str N</code> takes N bytes of room and copies the bytes put into it. Reading it gives a view of that room.</p><div class="example run"><p class="ex-file"><code>05-stored.pnx</code></p><pre><code data-lang="pinax"><span>use</span> io .
+<span>use</span> <span>str</span> .
+<span>global</span> longest <span>str</span> <span>16</span>                     <span>rem stored text: 16 bytes, copied in</span>
+<span>def</span> keep_longest w <span>str</span> <span>do</span> w <span>str</span>.len longest <span>str</span>.len gt <span>if</span> w set longest <span>end</span> <span>end</span>
+<span>"the quick brown fox jumps over the lazy dog"</span> <span>str</span>.words <span>do</span> <span>to</span> w w keep_longest <span>end</span> each
+<span>args</span> <span>"longest word: "</span> longest . <span>cat</span> io.println
+</code></pre><p class="ex-label">Output</p><pre><code data-lang="text">$ pnx 05-stored.pnx
+longest word: quick
+</code></pre></div><div class="example refused"><p class="ex-file"><code>05-global-view.pnx</code></p><pre><code data-lang="pinax"><span>global</span> name <span>str</span>
+</code></pre><p class="ex-label">Refused</p><pre><code data-lang="text">$ pnx 05-global-view.pnx
+05-global-view.pnx:2:1: stored text is written str N, N the size in bytes; a str view lives only in locals, arguments and results
+</code></pre></div><p>Which one to use depends on <strong>how long the text lives</strong>.</p><table><thead><tr><th></th><th><strong><code>str</code> (view)</strong></th><th><strong><code>str N</code> (stored text)</strong></th></tr></thead><tbody><tr><td>Where</td><td>locals, arguments, results</td><td>globals, cells of arrays and lists, fields of records</td></tr><tr><td>Bytes</td><td>none of its own: it points at bytes elsewhere</td><td>room for N bytes of its own</td></tr><tr><td>Storing</td><td>copies nothing</td><td>copies; longer than N is a fault, or with a guard the failure <code>range</code></td></tr><tr><td>Lives</td><td>as long as the bytes it points at (one run, or until <code>release</code>)</td><td>as long as its place</td></tr></tbody></table><p>A view in a field is refused at load, and the message says to write <code>str N</code>.</p><div class="example refused"><p class="ex-file"><code>05-field-view.pnx</code></p><pre><code data-lang="pinax"><span>record</span> person
+  name <span>str</span>                          <span>rem a view cannot be kept in a field: write str(N)</span>
+<span>end</span>
+</code></pre><p class="ex-label">Refused</p><pre><code data-lang="text">$ pnx 05-field-view.pnx
+05-field-view.pnx:3:1: a field holds str N, N the size in bytes; a str view lives only in locals, arguments and results
+</code></pre></div><div class="box mistake"><p class="box-title">Common mistake: Text longer than <code>str N</code> is cut to fit</p>It is not. Putting text longer than the room stops with a fault. To store part of it, cut it first with <code>str.take</code>.<div class="example fault"><p class="ex-file"><code>05-too-long.pnx</code></p><pre><code data-lang="pinax"><span>use</span> io .
+<span>global</span> name <span>str</span> <span>8</span>
+<span>"Pinax"</span> set name
+<span>args</span> <span>"stored: "</span> name . <span>cat</span> io.println
+<span>"an embeddable language"</span> set name
+</code></pre><p class="ex-label">Fault</p><pre><code data-lang="text">$ pnx 05-too-long.pnx
+stored: Pinax
+05-too-long.pnx:5: index out of range
+</code></pre></div></div><div class="box qa"><p class="box-title">Q&amp;A</p><p><strong>Q. The text comes from outside and may be too long. Must I compare its length first?</strong></p><p>A. No. Put a guard after the store, as after any procedure that can fail. A text too long is then the failure <code>range</code>, and the place keeps what it held. Without the guard it stays a fault.</p><div class="example run"><p class="ex-file"><code>05-too-long-guard.pnx</code></p><pre><code data-lang="pinax"><span>use</span> io .
+<span>global</span> name <span>str</span> <span>8</span>
+<span>def</span> remember v <span>str</span> <span>do</span>
+  v set name <span>or_else</span> <span>to</span> e <span>args</span> <span>"too long, kept "</span> name . <span>cat</span> io.println <span>return</span> <span>end</span>
+  <span>args</span> <span>"stored: "</span> name . <span>cat</span> io.println
+<span>end</span>
+<span>"Pinax"</span> remember
+<span>"an embeddable language"</span> remember
+</code></pre><p class="ex-label">Output</p><pre><code data-lang="text">$ pnx 05-too-long-guard.pnx
+stored: Pinax
+too long, kept Pinax
+</code></pre></div><p>The guard comes after the store, so what the procedure did before it stays done. To refuse a text before anything else happens (a row taken, a count raised), ask the place first with <code>fits</code>: <code>v fits entry.name</code> takes the text and fails the same way, with <code>range</code>, and writes nothing. The width is the place’s own.</p><div class="example run"><p class="ex-file"><code>05-fits.pnx</code></p><pre><code data-lang="pinax"><span>use</span> io .
+<span>record</span> entry
+  name <span>str</span> <span>8</span>
+<span>end</span>
+<span>list</span> names entry <span>4</span>
+<span>def</span> enter v <span>str</span> <span>do</span>
+  v <span>fits</span> entry.name <span>or_else</span> <span>to</span> e <span>args</span> v <span>": too long, no row taken"</span> . <span>cat</span> io.println <span>return</span> <span>end</span>
+  names add_row <span>or_else</span> <span>to</span> e <span>"full"</span> io.println <span>return</span> <span>end</span> <span>to</span> r
+  v r <span>to</span> entry.name
+  <span>args</span> <span>"added "</span> r entry.name <span>", rows "</span> names len . <span>cat</span> io.println
+<span>end</span>
+<span>"Pinax"</span> enter
+<span>"an embeddable language"</span> enter
+</code></pre><p class="ex-label">Output</p><pre><code data-lang="text">$ pnx 05-fits.pnx
+added Pinax, rows 1
+an embeddable language: too long, no row taken
+</code></pre></div></div><h3 id="s5-3">5.3 Making new text, and buffers<a class="plink" href="#s5-3" aria-label="Link to this section" title="Link to this section">#</a></h3><p><code>cat</code> and procedures that make new bytes, such as <code>str.upper</code> and <code>str.repeat</code>, write those bytes into the <strong>region</strong> and give a view of them. To build text piece by piece, declare a <strong>buffer</strong> and add to it with the <code>append</code> procedures. When the buffer is full, the procedure that adds fails.</p><div class="example run"><p class="ex-file"><code>05-build.pnx</code></p><pre><code data-lang="pinax"><span>use</span> io .
+<span>use</span> <span>str</span> .
+<span>use</span> fmt .
+<span>buffer</span> out <span>64</span>
+<span>def</span> report <span>or</span> <span>fail</span> <span>do</span>
+  <span>"id: "</span> out append <span>or_fail</span>
+  <span>42</span> out append_int <span>or_fail</span>
+  <span>", hex: 0x"</span> out append <span>or_fail</span>
+  <span>255</span> out fmt.append_hex <span>or_fail</span>
+  <span>'!'</span> out append_byte <span>or_fail</span>
+<span>end</span>
+report <span>or_else</span> <span>to</span> e <span>args</span> <span>"buffer full: "</span> e err_text . <span>cat</span> io.println <span>end</span>
+out contents io.println
+<span>args</span> <span>"upper: "</span> <span>"pinax"</span> <span>str</span>.upper <span>", repeat: "</span> <span>"ab"</span> <span>3</span> <span>str</span>.repeat <span>", padded: ["</span> <span>"7"</span> <span>4</span> <span>str</span>.pad_left <span>"]"</span> . <span>cat</span> io.println
+</code></pre><p class="ex-label">Output</p><pre><code data-lang="text">$ pnx 05-build.pnx
+id: 42, hex: 0xff!
+upper: PINAX, repeat: ababab, padded: [   7]
+</code></pre></div><h3 id="s5-4">5.4 Giving the region back<a class="plink" href="#s5-4" aria-label="Link to this section" title="Link to this section">#</a></h3><p>The region has a fixed size for each run. A loop that keeps making text fills it up. <code>mark</code> remembers the current place and <code>release</code> goes back to it; the bytes made in between are used again.</p><div class="example run"><p class="ex-file"><code>05-region.pnx</code></p><pre><code data-lang="pinax"><span>use</span> io .
+<span>use</span> <span>str</span> .
+<span>def</span> line i <span>int</span> <span>gives</span> <span>str</span> <span>do</span> <span>args</span> <span>"line "</span> i . <span>cat</span> <span>end</span>
+<span>def</span> lots <span>do</span>
+  region_free <span>to</span> before
+  <span>1</span> <span>10001</span> range <span>do</span> <span>to</span> i
+    <span>mark</span> <span>to</span> m                               <span>rem every turn gives its bytes back</span>
+    i line drop
+    m release
+  <span>end</span> each
+  <span>args</span> <span>"bytes still taken after 10000 lines: "</span> before region_free sub . <span>cat</span> io.println
+<span>end</span>
+lots
+</code></pre><p class="ex-label">Output</p><pre><code data-lang="text">$ pnx 05-region.pnx
+bytes still taken after 10000 lines: 0
+</code></pre></div><p>After the release, views made in between cannot be used. The processor checks this at load too.</p><div class="example refused"><p class="ex-file"><code>05-release-view.pnx</code></p><pre><code data-lang="pinax"><span>use</span> io .
+<span>def</span> f <span>do</span>
+  <span>mark</span> <span>to</span> m
+  <span>args</span> <span>"made "</span> <span>"after the mark"</span> . <span>cat</span> <span>to</span> s
+  m release
+  s io.println
+<span>end</span>
+</code></pre><p class="ex-label">Refused</p><pre><code data-lang="text">$ pnx 05-release-view.pnx
+05-release-view.pnx:6:3: this str was made after a mark that was released since; the region may hold other bytes there now
+</code></pre></div><div class="box qa"><p class="box-title">Q&amp;A</p><p><strong>Q. How do I keep text that must outlive the release?</strong></p><p>A. Put it into a <code>str N</code> global or cell. It is copied there, so it survives rewinding the region. <code>05-stored.pnx</code> above does that.</p></div><div class="box qa"><p class="box-title">Q&amp;A</p><p><strong>Q. A procedure inside <code>each</code> fails, under <code>defer m release</code>. Can I pass the failure on with <code>or_fail</code>?</strong></p><p>A. Yes. On the way out of a failing procedure the release does not look at the text left on the stack: the procedure ends there and nothing reads it again. The rail stops at the first failure.</p><div class="example run"><p class="ex-file"><code>05-release-failing.pnx</code></p><pre><code data-lang="pinax"><span>use</span> io .
+<span>use</span> <span>str</span> .
+<span>def</span> short w <span>str</span> <span>or</span> <span>fail</span> <span>do</span>
+  w <span>str</span>.len <span>5</span> gt <span>if</span> <span>err</span>.range <span>fail</span> <span>end</span>
+<span>end</span>
+<span>def</span> read_words line <span>str</span> <span>or</span> <span>fail</span> <span>do</span>
+  <span>mark</span> <span>to</span> m
+  defer m release <span>end</span>
+  line <span>str</span>.upper <span>str</span>.words <span>do</span> <span>to</span> w w short <span>or_fail</span>  w io.println <span>end</span> each
+<span>end</span>
+<span>"one two three"</span> read_words <span>or_else</span> <span>to</span> e <span>args</span> <span>"stopped: "</span> e err_text . <span>cat</span> io.println <span>end</span>
+<span>"one embeddable two"</span> read_words <span>or_else</span> <span>to</span> e <span>args</span> <span>"stopped: "</span> e err_text . <span>cat</span> io.println <span>end</span>
+</code></pre><p class="ex-label">Output</p><pre><code data-lang="text">$ pnx 05-release-failing.pnx
+ONE
+TWO
+THREE
+ONE
+stopped: range
+</code></pre></div></div><h3 id="s5-5">5.5 Bytes and characters<a class="plink" href="#s5-5" aria-label="Link to this section" title="Link to this section">#</a></h3><p>Lengths and positions count bytes. A Hangul character is 3 bytes in UTF-8. When characters matter, use <code>str.char_count</code> and <code>str.chars</code>. <code>str.chars</code> yields a view of each character (not a code point number).</p><div class="example run"><p class="ex-file"><code>05-chars.pnx</code></p><pre><code data-lang="pinax"><span>use</span> io .
+<span>use</span> <span>str</span> .
+<span>def</span> show <span>do</span>
+  <span>"한글 ok"</span> <span>to</span> s
+  <span>args</span> <span>"bytes "</span> s <span>str</span>.len <span>", characters "</span> s <span>str</span>.char_count . <span>cat</span> io.println
+  s <span>str</span>.chars <span>do</span> <span>to</span> c <span>args</span> <span>"&lt;"</span> c <span>">"</span> . <span>cat</span> io.print <span>end</span> each
+  <span>""</span> io.println
+<span>end</span>
+show
+</code></pre><p class="ex-label">Output</p><pre><code data-lang="text">$ pnx 05-chars.pnx
+bytes 9, characters 5
+&lt;한>&lt;글>&lt; >&lt;o>&lt;k>
+</code></pre></div><h3 id="s5-6">5.6 Character classes, and reading a decimal<a class="plink" href="#s5-6" aria-label="Link to this section" title="Link to this section">#</a></h3><p>To take “as many digits as there are” off the front of a text, use <code>str.span</code>. The classes are the constants <code>str.digit</code> <code>str.alpha</code> <code>str.alnum</code> <code>str.space</code> <code>str.upper_case</code> <code>str.lower_case</code> <code>str.hex_digit</code> <code>str.punct</code> (all ASCII). A number with a point is read as a <code>dec N</code> by <code>str.to_dec</code> (chapter 2); more digits after the point than <code>N</code> is a failure.</p><div class="example run"><p class="ex-file"><code>05-classes.pnx</code></p><pre><code data-lang="pinax"><span>use</span> io .
+<span>use</span> <span>str</span> .
+<span>rem span cuts off the run of one class of bytes at the front; to_dec reads a decimal.</span>
+<span>def</span> demo <span>do</span>
+  <span>"42abc"</span> <span>str</span>.digit <span>str</span>.span <span>to</span> rest <span>to</span> digits
+  <span>args</span> <span>"["</span> digits <span>"] ["</span> rest <span>"]"</span> . <span>cat</span> io.println
+  <span>"   x"</span> <span>str</span>.space <span>str</span>.span <span>to</span> after <span>to</span> blanks
+  <span>args</span> blanks <span>str</span>.len <span>" blanks, then "</span> after . <span>cat</span> io.println
+  <span>"12.50"</span> <span>2</span> <span>str</span>.to_dec <span>or_else</span> <span>to</span> e <span>0</span>.00 <span>end</span> <span>to</span> price
+  <span>args</span> <span>"price "</span> price . <span>cat</span> io.println
+  <span>"12.505"</span> <span>2</span> <span>str</span>.to_dec <span>or_else</span> <span>to</span> e <span>args</span> <span>"not a dec(2): "</span> e err_text . <span>cat</span> io.println <span>0</span>.00 <span>end</span> drop
+<span>end</span>
+demo
+</code></pre><p class="ex-label">Output</p><pre><code data-lang="text">$ pnx 05-classes.pnx
+[42] [abc]
+3 blanks, then x
+price 12.50
+not a dec(2): format
+</code></pre></div><table><thead><tr><th><strong>Token</strong></th><th><strong>Stack after it</strong></th><th><strong>What happened</strong></th></tr></thead><tbody><tr><td><code>"42abc" str.digit</code></td><td><code>"42abc" 48</code></td><td>The text and the class (a class is a small integer).</td></tr><tr><td><code>str.span</code></td><td><code>"42" "abc"</code></td><td>The digits at the front and the rest, both views of the same text.</td></tr><tr><td><code>to rest to digits</code></td><td><code>—</code></td><td>The name written first takes the top value.</td></tr></tbody></table><p>Two procedures write joined or replaced text straight into a buffer: <code>str.join_into</code> joins the pieces of a rail with a separator, <code>str.replace_into</code> appends the replaced text and gives the number of replacements. Both fail when the buffer is full. <code>join_into</code> takes the rail last, because a rail is taken by the procedure right after it (chapter 4).</p><div class="example run"><p class="ex-file"><code>05-join.pnx</code></p><pre><code data-lang="pinax"><span>use</span> io .
+<span>use</span> <span>str</span> .
+<span>buffer</span> joined <span>64</span>
+<span>buffer</span> fixed <span>64</span>
+<span>def</span> demo <span>or</span> <span>fail</span> <span>do</span>
+  <span>", "</span> joined <span>"alpha beta gamma"</span> <span>str</span>.words <span>str</span>.join_into <span>or_fail</span>   <span>rem the stem comes last</span>
+  joined contents io.println
+  <span>"hello world"</span> <span>"o"</span> <span>"0"</span> fixed <span>str</span>.replace_into <span>or_fail</span> <span>to</span> n
+  <span>args</span> n <span>" replaced: "</span> fixed contents . <span>cat</span> io.println
+<span>end</span>
+demo <span>or_else</span> <span>to</span> e e err_text io.println <span>end</span>
+</code></pre><p class="ex-label">Output</p><pre><code data-lang="text">$ pnx 05-join.pnx
+alpha, beta, gamma
+2 replaced: hell0 w0rld
+</code></pre></div><div class="box qa"><p class="box-title">Q&amp;A</p><p><strong>Q. Do the character classes know Korean or other Unicode letters?</strong></p><p>A. No. A class covers ASCII only; a Korean syllable is not in <code>str.alpha</code>. When characters rather than bytes matter, take them one by one with <code>str.chars</code> and compare them yourself.</p></div><div class="box summary"><p class="box-title">Summary</p><ul><li><code>str</code> is a view; cutting and splitting copy nothing (standard 7.3, 16.1).</li><li>A view cannot be kept in a long-lived place (global, cell, field) (7.3).</li><li>Long-lived places use <code>str N</code>; putting text there copies it, and text too long is a fault, or with a guard after the store the failure <code>range</code> (7.3).</li><li>New bytes go into the region; <code>mark</code>/<code>release</code> gives them back, and views made in between are refused after (12.2, 12.3).</li><li>A buffer is where text is built; it fails when full (8.7).</li><li>Lengths are bytes; for characters, <code>char_count</code> and <code>chars</code> (16.1).</li></ul></div>
+<div class="nav"><a href="05.html">← Prev</a><span class="sp"></span><a href="index.html">Contents</a><span class="sp"></span><a href="07.html">Next →</a></div>
+</div></main>
+<script type="application/json" id="doc-data">{"lang": "en", "other": "../html-ko/", "ver": "v0.44.1", "toc_full": "toc.html", "pdf": "https://github.com/rubidus-api/pinax_lang/releases/download/v0.44.1/pinax-manual-v0.44.1-en.pdf", "repo": "https://github.com/rubidus-api/pinax_lang", "home": "https://rubidus-api.github.io/", "repos": "https://github.com/rubidus-api", "t_repo": "This manual on GitHub", "t_home": "rubidus-api.github.io --- every published project", "t_repos": "github.com/rubidus-api --- every repository", "links": [], "colors": true, "search_none": "Nothing found"}</script><script src="/kit/v1/doc.js" onerror="var s=document.createElement('script');s.src='../assets/kit/v1/doc.js';document.body.appendChild(s)"></script></body></html>

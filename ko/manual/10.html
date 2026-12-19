@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="ko">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>9 한 번만 쓰는 값과 구역 — Pinax 매뉴얼</title><link rel="alternate" hreflang="en" href="../../en/manual/"><link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml"><style>@font-face { font-family:"Doc Serif"; src:url("../../fonts/serif.woff2") format("woff2");
+  font-weight:400; font-style:normal; font-display:swap;
+  unicode-range:U+0000-024F,U+2000-206F,U+20A0-20BF,U+2100-21FF,U+2190-2BFF; }
+@font-face { font-family:"Doc Serif"; src:url("../../fonts/serif-bold.woff2") format("woff2");
+  font-weight:700; font-style:normal; font-display:swap;
+  unicode-range:U+0000-024F,U+2000-206F,U+20A0-20BF,U+2100-21FF,U+2190-2BFF; }
+@font-face { font-family:"Doc Serif"; src:url("../../fonts/serif-italic.woff2") format("woff2");
+  font-weight:400; font-style:italic; font-display:swap;
+  unicode-range:U+0000-024F,U+2000-206F,U+20A0-20BF,U+2100-21FF,U+2190-2BFF; }
+@font-face { font-family:"Doc Serif"; src:url("../../fonts/serif-kr.woff2") format("woff2");
+  font-weight:400; font-style:normal; font-display:swap; }
+@font-face { font-family:"Doc Serif"; src:url("../../fonts/serif-kr-bold.woff2") format("woff2");
+  font-weight:700; font-style:normal; font-display:swap; }
+@font-face { font-family:"Doc Sans"; src:url("../../fonts/sans.woff2") format("woff2");
+  font-weight:400; font-style:normal; font-display:swap;
+  unicode-range:U+0000-024F,U+2000-206F,U+20A0-20BF,U+2100-21FF,U+2190-2BFF; }
+@font-face { font-family:"Doc Sans"; src:url("../../fonts/sans-bold.woff2") format("woff2");
+  font-weight:700; font-style:normal; font-display:swap;
+  unicode-range:U+0000-024F,U+2000-206F,U+20A0-20BF,U+2100-21FF,U+2190-2BFF; }
+@font-face { font-family:"Doc Sans"; src:url("../../fonts/sans-kr.woff2") format("woff2");
+  font-weight:400; font-style:normal; font-display:swap; }
+@font-face { font-family:"Doc Sans"; src:url("../../fonts/sans-kr-bold.woff2") format("woff2");
+  font-weight:700; font-style:normal; font-display:swap; }
+@font-face { font-family:"Doc Mono"; src:url("../../fonts/mono.woff2") format("woff2");
+  font-weight:400; font-style:normal; font-display:swap; }
+@font-face { font-family:"Doc Mono"; src:url("../../fonts/mono-bold.woff2") format("woff2");
+  font-weight:700; font-style:normal; font-display:swap; }
+@font-face { font-family:"Doc Mono En"; src:url("../../fonts/mono-en.woff2") format("woff2");
+  font-weight:400; font-style:normal; font-display:swap; }
+@font-face { font-family:"Doc Mono En"; src:url("../../fonts/mono-en-bold.woff2") format("woff2");
+  font-weight:700; font-style:normal; font-display:swap; }
+</style><link rel="stylesheet" href="/kit/v1/doc.css" onerror="this.onerror=null;this.href='../assets/kit/v1/doc.css'"><style>div.box { border-left:3px solid var(--box-rule); background:var(--box-bg); padding:.4rem .9rem; margin:1rem 0; }
+div.box.mistake { border-left-color:var(--danger); }
+p.box-title { font-weight:700; margin:.2rem 0; }
+div.example p.ex-file, div.example p.ex-label { font-size:var(--fs-small); color:var(--muted); margin:.6rem 0 .2rem; }
+div.example.refused p.ex-label, div.example.fault p.ex-label { color:var(--danger); }
+div.example.refused pre:last-child, div.example.fault pre:last-child { border-left:3px solid var(--danger); }
+main h1.doc-title, main p.doc-sub { display:none; }
+</style>
+<script>(function(){try{var L=localStorage,o='doc-read';if(o&&o!=='doc-read'&&L.getItem(o)!==null&&L.getItem('doc-read')===null){var v=JSON.parse(L.getItem(o)||'{}');delete v.width;L.setItem('doc-read',JSON.stringify(v));L.removeItem(o);}var s=JSON.parse(L.getItem('doc-read')||'{}');var r=document.documentElement;if(s.theme&&s.theme!=='auto')r.setAttribute('data-theme',s.theme);if(s.fg)r.style.setProperty('--fg',s.fg);if(s.bg)r.style.setProperty('--bg',s.bg);if(s.link)r.style.setProperty('--link',s.link);if(s.width==='fit')r.setAttribute('data-measure','fit');if(s.layout==='desktop'||s.layout==='mobile')r.setAttribute('data-layout',s.layout);if(s.layout==='desktop'){var m=document.querySelector('meta[name=viewport]');if(m)m.setAttribute('content','width=1100');}}catch(e){}})();</script></head>
+<body>
+<a class="skip" href="#content">본문으로 건너뛰기</a>
+<div class="bar"><button class="menu-btn" id="set-open" type="button" aria-expanded="false" aria-controls="here-panel" aria-label="메뉴" title="메뉴">☰</button><a class="back" href="index.html" title="뒤로">← <span class="lbl">뒤로</span></a><span class="place"><strong><a href="index.html">Pinax 매뉴얼</a></strong><span class="cur"> › 9장</span></span><span class="bar-nav"><a class="nb prev" href="09.html">‹ <span class="lbl">이전</span></a><a class="nb toc" href="index.html"><span class="lbl">목차</span></a><a class="nb next" href="11.html"><span class="lbl">다음</span> ›</a></span></div><div id="here-panel" class="here-panel" hidden><div class="here-head"><strong>이 장의 차례</strong></div><div class="here-body"><a class="lv3" href="#s9-1"><span class="tf-no">9.1</span>넘겨주어야 하는 값</a><a class="lv3" href="#s9-2"><span class="tf-no">9.2</span>구역을 아껴 쓰기</a><a class="lv3" href="#s9-3"><span class="tf-no">9.3</span>미뤄 두기: defer</a></div></div>
+<main id="content"><div class="wrap">
+<h2>9 한 번만 쓰는 값과 구역</h2><div class="box opening"><p><strong>먼저 알아야 할 것</strong>: 5장(구역, <code>mark</code>/<code>release</code>), 7장(풀의 줄), 8장(실패).</p><p><strong>이 장이 답하는 물음</strong></p><ul><li>열린 파일처럼 꼭 닫아야 하는 것을 처리기는 어떻게 지켜 주는가?</li><li>실패하는 경로에서도 닫았는지 어떻게 아는가?</li><li>글을 많이 만드는 루프는 구역을 어떻게 아껴 쓰는가?</li><li>닫는 코드를 떠나는 길마다 되풀이하지 않으려면?</li></ul></div><h3 id="s9-1">9.1 넘겨주어야 하는 값<a class="plink" href="#s9-1" aria-label="이 절의 주소" title="이 절의 주소">#</a></h3><p><code>file.open_read</code> 의 서명은 <code>(path str gives owned file or fail)</code> 이다. <code>owned</code> 는 이 값이 <strong>한 번만 쓰는 값</strong>이라는 뜻이다. 받은 쪽은 그 값을 모든 경로에서 정확히 한 번 <strong>넘겨줘야</strong> 한다: <code>owned</code> 로 받는 프로시저(<code>file.close</code>)에 주거나, 전역에 넣거나, <code>owned</code> 결과로 돌려준다. <code>owned</code> 없이 받는 프로시저(<code>file.write</code>, <code>file.read_line</code>)에는 몇 번이든 <strong>빌려줄</strong> 수 있다.</p><p>두 가지 쓰임을 표로 견주면 이렇다.</p><table><thead><tr><th></th><th><strong>빌려주기</strong></th><th><strong>넘겨주기</strong></th></tr></thead><tbody><tr><td>받는 쪽의 서명</td><td><code>(f file …)</code>: <code>owned</code> 가 없다</td><td><code>(f owned file …)</code>, 또는 <code>owned</code> 결과</td></tr><tr><td>몇 번</td><td>몇 번이든</td><td>모든 경로에서 정확히 한 번</td></tr><tr><td>넘긴 뒤</td><td>그대로 쓸 수 있다</td><td>더는 쓰지 못한다</td></tr><tr><td>예</td><td><code>f file.write</code>, <code>f file.read_line</code></td><td><code>f file.close</code>, 전역에 넣기, 돌려주기</td></tr></tbody></table><div class="example run"><p class="ex-file"><code>09-copy-file.pnx</code></p><pre><code data-lang="pinax"><span>use</span> io .
+<span>use</span> <span>file</span> .
+<span>rem Copy a file line by line. Both files are owned: each must be closed on every path.</span>
+<span>def</span> copy_lines source <span>str</span>, target <span>str</span> <span>gives</span> n <span>int</span> <span>or</span> <span>fail</span> <span>do</span>
+  source <span>file</span>.open_read <span>or_fail</span> <span>to</span> src
+  target <span>file</span>.open_write <span>or_else</span> <span>to</span> e src <span>file</span>.close e <span>fail</span> <span>end</span> <span>to</span> dst
+  <span>0</span> <span>to</span> n
+  <span>loop</span>
+    src <span>file</span>.read_line <span>or_else</span> <span>to</span> e <span>break</span> . <span>end</span> <span>to</span> line
+    <span>args</span> line <span>"</span><span>\n</span><span>"</span> . <span>cat</span> dst <span>file</span>.write <span>or_else</span> <span>to</span> e src <span>file</span>.close dst <span>file</span>.close e <span>fail</span> <span>end</span>
+    n <span>1</span> add <span>to</span> n
+  <span>end</span>
+  src <span>file</span>.close
+  dst <span>file</span>.close
+  n
+<span>end</span>
+<span>def</span> setup <span>or</span> <span>fail</span> <span>do</span>
+  <span>"in.txt"</span> <span>file</span>.open_write <span>or_fail</span> <span>to</span> f
+  <span>"one</span><span>\n</span><span>two</span><span>\n</span><span>three</span><span>\n</span><span>"</span> f <span>file</span>.write <span>or_else</span> <span>to</span> e f <span>file</span>.close e <span>fail</span> <span>end</span>
+  f <span>file</span>.close
+<span>end</span>
+setup <span>or_else</span> <span>to</span> e <span>end</span>
+<span>def</span> main <span>do</span> <span>args</span> <span>"copied "</span> <span>"in.txt"</span> <span>"out.txt"</span> copy_lines <span>or_else</span> <span>to</span> e <span>-1</span> <span>end</span> <span>" lines"</span> . <span>cat</span> io.println <span>end</span>
+main
+</code></pre><p class="ex-label">출력</p><pre><code data-lang="text">$ pnx 09-copy-file.pnx
+copied 3 lines
+</code></pre></div><p><code>copy_lines</code> 에는 파일이 둘이고, 떠나는 길이 넷이다. 둘째 파일을 못 열면 첫째를 닫고 실패한다. 쓰다 실패하면 둘 다 닫고 실패한다. 처리기는 이 모든 경로를 적재 때 따라가서, 어느 하나라도 닫지 않으면 거절한다.</p><div class="example refused"><p class="ex-file"><code>09-forgot-close.pnx</code></p><pre><code data-lang="pinax"><span>use</span> <span>file</span> .
+<span>def</span> first_line path <span>str</span> <span>gives</span> <span>str</span> <span>or</span> <span>fail</span> <span>do</span>
+  path <span>file</span>.open_read <span>or_fail</span> <span>to</span> f
+  f <span>file</span>.read_line <span>or_fail</span>
+<span>end</span>
+</code></pre><p class="ex-label">거절</p><pre><code data-lang="text">$ pnx 09-forgot-close.pnx
+09-forgot-close.pnx:4:20: an owned value in a local is not given on every path (close, free or store it)
+</code></pre></div><p>이 프로시저는 <code>read_line</code> 이 실패하면 <code>or_fail</code> 로 떠나는데, 그 길에서 <code>f</code> 를 닫지 않는다. 성공하는 길에서도 닫지 않는다. 처리기는 <code>f</code> 를 만든 자리를 가리킨다.</p><div class="example refused"><p class="ex-file"><code>09-close-twice.pnx</code></p><pre><code data-lang="pinax"><span>use</span> <span>file</span> .
+<span>def</span> f path <span>str</span> <span>or</span> <span>fail</span> <span>do</span>
+  path <span>file</span>.open_read <span>or_fail</span> <span>to</span> h
+  h <span>file</span>.close
+  h <span>file</span>.close
+<span>end</span>
+</code></pre><p class="ex-label">거절</p><pre><code data-lang="text">$ pnx 09-close-twice.pnx
+09-close-twice.pnx:5:3: this local gave its owned value away; it holds nothing to read
+</code></pre></div><div class="box qa"><p class="box-title">문답</p><p><strong>물음. 결함이 나면 열린 파일은 어떻게 되는가?</strong></p><p>답. 결함으로 끝난 실행이 연 핸들은 처리기가 닫는다. 그래서 <code>owned</code> 검사는 결함이 아닌 경로들만 본다.</p></div><div class="box mistake"><p class="box-title">흔한 오해: <code>dup</code> 으로 하나 더 만들어 두면 편하다</p><code>owned</code> 값은 <code>dup</code> 으로 늘리거나 <code>drop</code> 으로 버리지 못한다. 늘리면 두 번 닫게 되고, 버리면 닫지 못한다. 지역 변수에 넣고 이름으로 빌려준다.<div class="example refused"><p class="ex-file"><code>09-drop-owned.pnx</code></p><pre><code data-lang="pinax"><span>use</span> <span>file</span> .
+<span>def</span> glance path <span>str</span> <span>or</span> <span>fail</span> <span>do</span>
+  path <span>file</span>.open_read <span>or_fail</span>         <span>rem an owned file on the stack</span>
+  drop                                <span>rem thrown away: it would never be closed</span>
+<span>end</span>
+</code></pre><p class="ex-label">거절</p><pre><code data-lang="text">$ pnx 09-drop-owned.pnx
+09-drop-owned.pnx:4:3: an owned value is kept in a local or given on at once; this procedure would lose it
+</code></pre></div></div><h3 id="s9-2">9.2 구역을 아껴 쓰기<a class="plink" href="#s9-2" aria-label="이 절의 주소" title="이 절의 주소">#</a></h3><p><code>cat</code> 은 새 글을 구역에 쓴다. 구역의 크기는 정해져 있으므로, 글을 계속 만드는 루프는 바퀴마다 <code>mark</code> 와 <code>release</code> 로 구역을 되돌린다. 실패해서 떠나는 길에서도 되돌린다 — <code>mark</code> 가 준 것도 한 번만 쓰는 값이기 때문이다.</p><div class="example run"><p class="ex-file"><code>09-region-loop.pnx</code></p><pre><code data-lang="pinax"><span>use</span> io .
+<span>use</span> <span>str</span> .
+<span>rem Make a long report in a small region: each turn gives its bytes back.</span>
+<span>buffer</span> report <span>4096</span>
+<span>def</span> build <span>or</span> <span>fail</span> <span>do</span>
+  <span>1</span> <span>200</span> range <span>do</span> <span>to</span> i
+    <span>mark</span> <span>to</span> m
+    <span>args</span> <span>"row "</span> i <span>": "</span> i i mul <span>"</span><span>\n</span><span>"</span> . <span>cat</span> report append <span>or_else</span> <span>to</span> e m release e <span>fail</span> <span>end</span>
+    m release
+  <span>end</span> each
+<span>end</span>
+build <span>or_else</span> <span>to</span> e <span>args</span> <span>"full: "</span> e err_text . <span>cat</span> io.println <span>end</span>
+<span>args</span> <span>"report: "</span> report len <span>" bytes"</span> . <span>cat</span> io.println
+</code></pre><p class="ex-label">출력</p><pre><code data-lang="text">$ pnx 09-region-loop.pnx
+report: 2735 bytes
+</code></pre></div><p>한 바퀴를 따라가면 이렇다. <code>mark</code> 가 준 표시도 한 번만 쓰는 값이라, 실패해서 떠나는 길에서도 <code>release</code> 에 넘겨야 한다.</p><table><thead><tr><th><strong>토큰</strong></th><th><strong>그 뒤의 스택</strong></th><th><strong>일어난 일</strong></th></tr></thead><tbody><tr><td><code>mark</code></td><td><code>m</code></td><td>구역의 지금 자리를 표시로 올린다. 한 번만 쓰는 값이다.</td></tr><tr><td><code>to m</code></td><td><code>—</code></td><td>이름에 담는다.</td></tr><tr><td><code>args … . cat</code></td><td><code>"row 1: 1\n"</code></td><td>새 글이 구역에 놓인다.</td></tr><tr><td><code>report append</code></td><td><code>—</code></td><td>버퍼에 복사한다. 찼다면 실패한다.</td></tr><tr><td><code>or_else to e m release e fail end</code></td><td><code>—</code></td><td>실패의 길: 표시를 되돌리고 같은 까닭으로 실패한다. 성공이면 건너뛴다.</td></tr><tr><td><code>m release</code></td><td><code>—</code></td><td>구역을 표시 자리로 되돌린다. <code>cat</code> 이 만든 바이트는 다음 바퀴가 다시 쓴다.</td></tr></tbody></table><p>버퍼에 붙인 바이트는 버퍼에 복사되므로 구역을 되돌려도 남는다.</p><h3 id="s9-3">9.3 미뤄 두기: <code>defer</code><a class="plink" href="#s9-3" aria-label="이 절의 주소" title="이 절의 주소">#</a></h3><p><code>copy_lines</code> 는 실패하는 자리마다 그때까지 연 것을 모두 닫는 코드를 되풀이했다. <code>defer 코드 end</code> 는 그 코드를 한 번만 적게 한다. 적어 둔 코드는 그 블록(프로시저의 몸, 루프의 한 바퀴, <code>do</code> 블록)을 떠나는 모든 길에서 돈다. 끝까지 가도, <code>or_fail</code> 로 떠나도, <code>return</code> 이나 <code>break</code> 로 떠나도 돈다. 여럿이면 적은 차례의 거꾸로 돈다.</p><div class="example run"><p class="ex-file"><code>09-copy-defer.pnx</code></p><pre><code data-lang="pinax"><span>use</span> io .
+<span>use</span> <span>file</span> .
+<span>rem The same copy with defer: each file is closed once, on every way out.</span>
+<span>def</span> copy_lines source <span>str</span>, target <span>str</span> <span>gives</span> n <span>int</span> <span>or</span> <span>fail</span> <span>do</span>
+  source <span>file</span>.open_read <span>or_fail</span> <span>to</span> src
+  defer src <span>file</span>.close <span>end</span>
+  target <span>file</span>.open_write <span>or_fail</span> <span>to</span> dst
+  defer dst <span>file</span>.close <span>end</span>
+  <span>0</span> <span>to</span> n
+  <span>loop</span>
+    src <span>file</span>.read_line <span>or_else</span> <span>to</span> e <span>break</span> . <span>end</span> <span>to</span> line
+    <span>args</span> line <span>"</span><span>\n</span><span>"</span> . <span>cat</span> dst <span>file</span>.write <span>or_fail</span>
+    n <span>1</span> add <span>to</span> n
+  <span>end</span>
+  n
+<span>end</span>
+<span>def</span> setup <span>or</span> <span>fail</span> <span>do</span>
+  <span>"in.txt"</span> <span>file</span>.open_write <span>or_fail</span> <span>to</span> f
+  defer f <span>file</span>.close <span>end</span>
+  <span>"one</span><span>\n</span><span>two</span><span>\n</span><span>three</span><span>\n</span><span>"</span> f <span>file</span>.write <span>or_fail</span>
+<span>end</span>
+setup <span>or_else</span> <span>to</span> e <span>end</span>
+<span>def</span> main <span>do</span> <span>args</span> <span>"copied "</span> <span>"in.txt"</span> <span>"out.txt"</span> copy_lines <span>or_else</span> <span>to</span> e <span>-1</span> <span>end</span> <span>" lines"</span> . <span>cat</span> io.println <span>end</span>
+main
+</code></pre><p class="ex-label">출력</p><pre><code data-lang="text">$ pnx 09-copy-defer.pnx
+copied 3 lines
+</code></pre></div><p><code>defer src file.close end</code> 뒤로 <code>src</code> 는 <code>defer</code> 가 맡는다. 몸에서는 <code>src file.read_line</code> 처럼 빌려 쓰기만 하고, 닫는 일은 떠날 때 <code>defer</code> 가 한다. 그래서 <code>or_else</code> 의 닫는 코드가 사라지고 <code>or_fail</code> 을 그대로 쓸 수 있다. 구역의 표시도 같다.</p><div class="example run"><p class="ex-file"><code>09-region-defer.pnx</code></p><pre><code data-lang="pinax"><span>use</span> io .
+<span>use</span> <span>str</span> .
+<span>buffer</span> report <span>4096</span>
+<span>def</span> build <span>or</span> <span>fail</span> <span>do</span>
+  <span>1</span> <span>200</span> range <span>do</span> <span>to</span> i
+    <span>mark</span> <span>to</span> m
+    defer m release <span>end</span>
+    <span>args</span> <span>"row "</span> i <span>": "</span> i i mul <span>"</span><span>\n</span><span>"</span> . <span>cat</span> report append <span>or_fail</span>
+  <span>end</span> each
+<span>end</span>
+build <span>or_else</span> <span>to</span> e <span>args</span> <span>"full: "</span> e err_text . <span>cat</span> io.println <span>end</span>
+<span>args</span> <span>"report: "</span> report len <span>" bytes"</span> . <span>cat</span> io.println
+</code></pre><p class="ex-label">출력</p><pre><code data-lang="text">$ pnx 09-region-defer.pnx
+report: 2735 bytes
+</code></pre></div><div class="box mistake"><p class="box-title">흔한 오해: <code>defer</code> 를 적고도 마지막에 직접 닫는다</p><code>defer</code> 가 맡은 값을 몸에서 넘겨주면 거절된다. 그대로 두면 떠날 때 두 번 닫히기 때문이다. 닫는 일은 <code>defer</code> 에 맡긴다.<div class="example refused"><p class="ex-file"><code>09-defer-close.pnx</code></p><pre><code data-lang="pinax"><span>use</span> <span>file</span> .
+<span>def</span> first_line path <span>str</span> <span>gives</span> <span>str</span> <span>or</span> <span>fail</span> <span>do</span>
+  path <span>file</span>.open_read <span>or_fail</span> <span>to</span> f
+  defer f <span>file</span>.close <span>end</span>
+  f <span>file</span>.read_line <span>or_fail</span>
+  f <span>file</span>.close
+<span>end</span>
+</code></pre><p class="ex-label">거절</p><pre><code data-lang="text">$ pnx 09-defer-close.pnx
+09-defer-close.pnx:6:5: a defer gives this owned value when the block is left; here it can only be lent
+</code></pre></div></div><p><code>defer</code> 는 프로시저의 몸, 루프의 몸, <code>do</code> 블록에 바로 쓴다. <code>if</code> 의 가지 안에는 쓰지 못한다. 미룬 코드는 스택을 그대로 두어야 하고, 그 안에서 실패하는 프로시저는 <code>or_else</code> 로 다룬다(표준 10.7).</p><div class="box qa"><p class="box-title">문답</p><p><strong>물음. <code>owned</code> 값을 전역에 넣어 두면 누가 닫는가?</strong></p><p>답. 아무도 닫지 않는다. 전역에 넣는 것도 “넘겨주기” 라서 검사는 거기서 끝나고, 그 뒤는 프로그램의 책임이다. 전역에서 꺼내 닫는 프로시저를 따로 두고, 실행이 끝나기 전에 부른다. 결함으로 끝난 실행의 핸들만 처리기가 닫는다.</p></div><div class="box summary"><p class="box-title">정리</p><ul><li><code>owned</code> 값은 모든 경로에서 정확히 한 번 넘겨준다. 빌려주기는 몇 번이든 된다(표준 12.4).</li><li>실패의 경로(<code>or_fail</code> <code>or_return</code>)와 <code>return</code> 에서도 넘겨줘야 한다(11.2).</li><li><code>defer 코드 end</code> 는 블록을 떠나는 모든 길에서 돈다. 맡은 값은 몸에서 빌려 쓰기만 한다(10.7).</li><li><code>owned</code> 값은 <code>dup</code> <code>drop</code> 하지 못한다(12.4).</li><li>결함이면 처리기가 핸들을 닫는다(11.3).</li><li>루프의 글은 <code>mark</code>/<code>release</code> 로 구역을 되돌린다(12.2).</li></ul></div>
+<div class="nav"><a href="09.html">← 이전</a><span class="sp"></span><a href="index.html">차례로</a><span class="sp"></span><a href="11.html">다음 →</a></div>
+</div></main>
+<script type="application/json" id="doc-data">{"lang": "ko", "other": "../html-en/", "ver": "v0.44.1", "toc_full": "toc.html", "pdf": "https://github.com/rubidus-api/pinax_lang/releases/download/v0.44.1/pinax-manual-v0.44.1-ko.pdf", "repo": "https://github.com/rubidus-api/pinax_lang", "home": "https://rubidus-api.github.io/", "repos": "https://github.com/rubidus-api", "t_repo": "이 매뉴얼의 GitHub 저장소", "t_home": "rubidus-api.github.io --- 공개된 모든 프로젝트", "t_repos": "github.com/rubidus-api --- 모든 저장소", "links": [], "colors": true, "search_none": "찾은 것이 없다"}</script><script src="/kit/v1/doc.js" onerror="var s=document.createElement('script');s.src='../assets/kit/v1/doc.js';document.body.appendChild(s)"></script></body></html>

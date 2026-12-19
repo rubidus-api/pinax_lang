@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>12 Patterns — Pinax Manual</title><link rel="alternate" hreflang="ko" href="../../ko/manual/"><link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml"><style>@font-face { font-family:"Doc Serif"; src:url("../../fonts/serif.woff2") format("woff2");
+  font-weight:400; font-style:normal; font-display:swap;
+  unicode-range:U+0000-024F,U+2000-206F,U+20A0-20BF,U+2100-21FF,U+2190-2BFF; }
+@font-face { font-family:"Doc Serif"; src:url("../../fonts/serif-bold.woff2") format("woff2");
+  font-weight:700; font-style:normal; font-display:swap;
+  unicode-range:U+0000-024F,U+2000-206F,U+20A0-20BF,U+2100-21FF,U+2190-2BFF; }
+@font-face { font-family:"Doc Serif"; src:url("../../fonts/serif-italic.woff2") format("woff2");
+  font-weight:400; font-style:italic; font-display:swap;
+  unicode-range:U+0000-024F,U+2000-206F,U+20A0-20BF,U+2100-21FF,U+2190-2BFF; }
+@font-face { font-family:"Doc Serif"; src:url("../../fonts/serif-kr.woff2") format("woff2");
+  font-weight:400; font-style:normal; font-display:swap; }
+@font-face { font-family:"Doc Serif"; src:url("../../fonts/serif-kr-bold.woff2") format("woff2");
+  font-weight:700; font-style:normal; font-display:swap; }
+@font-face { font-family:"Doc Sans"; src:url("../../fonts/sans.woff2") format("woff2");
+  font-weight:400; font-style:normal; font-display:swap;
+  unicode-range:U+0000-024F,U+2000-206F,U+20A0-20BF,U+2100-21FF,U+2190-2BFF; }
+@font-face { font-family:"Doc Sans"; src:url("../../fonts/sans-bold.woff2") format("woff2");
+  font-weight:700; font-style:normal; font-display:swap;
+  unicode-range:U+0000-024F,U+2000-206F,U+20A0-20BF,U+2100-21FF,U+2190-2BFF; }
+@font-face { font-family:"Doc Sans"; src:url("../../fonts/sans-kr.woff2") format("woff2");
+  font-weight:400; font-style:normal; font-display:swap; }
+@font-face { font-family:"Doc Sans"; src:url("../../fonts/sans-kr-bold.woff2") format("woff2");
+  font-weight:700; font-style:normal; font-display:swap; }
+@font-face { font-family:"Doc Mono"; src:url("../../fonts/mono.woff2") format("woff2");
+  font-weight:400; font-style:normal; font-display:swap; }
+@font-face { font-family:"Doc Mono"; src:url("../../fonts/mono-bold.woff2") format("woff2");
+  font-weight:700; font-style:normal; font-display:swap; }
+@font-face { font-family:"Doc Mono En"; src:url("../../fonts/mono-en.woff2") format("woff2");
+  font-weight:400; font-style:normal; font-display:swap; }
+@font-face { font-family:"Doc Mono En"; src:url("../../fonts/mono-en-bold.woff2") format("woff2");
+  font-weight:700; font-style:normal; font-display:swap; }
+</style><link rel="stylesheet" href="/kit/v1/doc.css" onerror="this.onerror=null;this.href='../assets/kit/v1/doc.css'"><style>div.box { border-left:3px solid var(--box-rule); background:var(--box-bg); padding:.4rem .9rem; margin:1rem 0; }
+div.box.mistake { border-left-color:var(--danger); }
+p.box-title { font-weight:700; margin:.2rem 0; }
+div.example p.ex-file, div.example p.ex-label { font-size:var(--fs-small); color:var(--muted); margin:.6rem 0 .2rem; }
+div.example.refused p.ex-label, div.example.fault p.ex-label { color:var(--danger); }
+div.example.refused pre:last-child, div.example.fault pre:last-child { border-left:3px solid var(--danger); }
+main h1.doc-title, main p.doc-sub { display:none; }
+</style>
+<script>(function(){try{var L=localStorage,o='doc-read';if(o&&o!=='doc-read'&&L.getItem(o)!==null&&L.getItem('doc-read')===null){var v=JSON.parse(L.getItem(o)||'{}');delete v.width;L.setItem('doc-read',JSON.stringify(v));L.removeItem(o);}var s=JSON.parse(L.getItem('doc-read')||'{}');var r=document.documentElement;if(s.theme&&s.theme!=='auto')r.setAttribute('data-theme',s.theme);if(s.fg)r.style.setProperty('--fg',s.fg);if(s.bg)r.style.setProperty('--bg',s.bg);if(s.link)r.style.setProperty('--link',s.link);if(s.width==='fit')r.setAttribute('data-measure','fit');if(s.layout==='desktop'||s.layout==='mobile')r.setAttribute('data-layout',s.layout);if(s.layout==='desktop'){var m=document.querySelector('meta[name=viewport]');if(m)m.setAttribute('content','width=1100');}}catch(e){}})();</script></head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<div class="bar"><button class="menu-btn" id="set-open" type="button" aria-expanded="false" aria-controls="here-panel" aria-label="Menu" title="Menu">☰</button><a class="back" href="index.html" title="Back">← <span class="lbl">Back</span></a><span class="place"><strong><a href="index.html">Pinax Manual</a></strong><span class="cur"> › ch. 12</span></span><span class="bar-nav"><a class="nb prev" href="12.html">‹ <span class="lbl">Prev</span></a><a class="nb toc" href="index.html"><span class="lbl">TOC</span></a><a class="nb next" href="14.html"><span class="lbl">Next</span> ›</a></span></div><div id="here-panel" class="here-panel" hidden><div class="here-head"><strong>Contents of this chapter</strong></div><div class="here-body"><a class="lv3" href="#s12-1"><span class="tf-no">12.1</span>Small patterns: ptn</a><a class="lv3" href="#s12-2"><span class="tf-no">12.2</span>Regular expressions: rex</a><a class="lv3" href="#s12-3"><span class="tf-no">12.3</span>Patterns are constants</a></div></div>
+<main id="content"><div class="wrap">
+<h2>12 Patterns</h2><div class="box opening"><p><strong>Builds on</strong>: Chapter 5 (views), chapter 4 (rails).</p><p><strong>Questions this chapter answers</strong></p><ul><li>What finds and replaces text by its shape?</li><li>Why must patterns be constants?</li><li>When is <code>ptn</code> the right choice, and when <code>rex</code>?</li></ul></div><h3 id="s12-1">12.1 Small patterns: <code>ptn</code><a class="plink" href="#s12-1" aria-label="Link to this section" title="Link to this section">#</a></h3><p>The patterns of <code>ptn</code> are the size of Lua’s: classes such as <code>%d</code> <code>%a</code> <code>%s</code>, <code>[…]</code> sets, <code>*</code> <code>+</code> <code>-</code> <code>?</code>, and captures <code>(…)</code>. There is no alternation (<code>|</code>). After a match, <code>n ptn.capture</code> reads a capture.</p><div class="example run"><p class="ex-file"><code>12-ptn.pnx</code></p><pre><code data-lang="pinax"><span>use</span> io .
+<span>use</span> ptn .
+<span>use</span> <span>str</span> .
+<span>rem Pull fields out of log lines with a small pattern.</span>
+<span>const</span> entry <span>"^(%d+):(%d+) (%u+) (.*)$"</span>
+<span>def</span> show line <span>str</span> <span>do</span>
+  line entry ptn.match <span>or_else</span> <span>to</span> e <span>args</span> <span>"no match: "</span> line . <span>cat</span> io.println <span>return</span> <span>end</span> drop
+  <span>args</span> <span>3</span> ptn.capture <span>" at "</span> <span>1</span> ptn.capture <span>"h"</span> <span>2</span> ptn.capture <span>": "</span> <span>4</span> ptn.capture . <span>cat</span> io.println
+<span>end</span>
+<span>"09:15 INFO server started"</span> show
+<span>"10:02 WARN disk 91% full"</span> show
+<span>"garbage"</span> show
+<span>"a1b22c333"</span> <span>"%d+"</span> ptn.matches <span>do</span> <span>to</span> m <span>args</span> <span>"["</span> m <span>"]"</span> . <span>cat</span> io.print <span>end</span> each
+<span>""</span> io.println
+<span>"hello world"</span> <span>"(%w+)"</span> <span>"&lt;%1>"</span> ptn.replace io.println
+</code></pre><p class="ex-label">Output</p><pre><code data-lang="text">$ pnx 12-ptn.pnx
+INFO at 09h15: server started
+WARN at 10h02: disk 91% full
+no match: garbage
+[1][22][333]
+&lt;hello> &lt;world>
+</code></pre></div><p>A pattern is a row of small pieces. The pieces used most are these (the full list is in standard 16.6).</p><table><thead><tr><th><strong>Piece</strong></th><th><strong>Matches</strong></th></tr></thead><tbody><tr><td>an ordinary character such as <code>a</code></td><td>that one byte</td></tr><tr><td><code>.</code></td><td>any one byte</td></tr><tr><td><code>%d</code> <code>%a</code> <code>%s</code> <code>%w</code></td><td>one digit, letter, space, letter or digit; in capitals (<code>%D</code> …), anything else</td></tr><tr><td><code>%.</code> <code>%%</code></td><td>a point, a <code>%</code> itself</td></tr><tr><td><code>[ae]</code> <code>[a-z]</code> <code>[^0-9]</code></td><td>one of those listed, one in the range, one not listed</td></tr><tr><td><code>+</code> <code>*</code> <code>?</code> after a piece</td><td>once or more, zero times or more, zero times or once</td></tr><tr><td><code>^</code> and <code>$</code></td><td>at the start of the pattern: only at the start of the text; at its end: only at the end</td></tr><tr><td><code>( … )</code></td><td>captures what it matched; read it with <code>n ptn.capture</code></td></tr></tbody></table><p>Trying patterns one at a time shows what each piece means.</p><div class="example run"><p class="ex-file"><code>12-ptn-steps.pnx</code></p><pre><code data-lang="pinax"><span>use</span> io .
+<span>use</span> ptn .
+<span>def</span> say ok <span>bool</span>, what <span>str</span> <span>do</span> <span>args</span> ok <span>if</span> <span>"yes "</span> <span>else</span> <span>"no  "</span> <span>end</span> what . <span>cat</span> io.println <span>end</span>
+<span>"order 66"</span> <span>"%d+"</span> ptn.is_match <span>"%d+: a digit, one or more"</span> say
+<span>"order 66"</span> <span>"^%d+"</span> ptn.is_match <span>"^%d+: digits at the start, and it starts with a letter"</span> say
+<span>"order 66"</span> <span>"%a+ %d+$"</span> ptn.is_match <span>"%a+ %d+$: letters, a space, digits at the end"</span> say
+<span>"grey"</span> <span>"gr[ae]y"</span> ptn.is_match <span>"gr[ae]y on grey: [ae] is a or e"</span> say
+<span>"colour"</span> <span>"colou?r"</span> ptn.is_match <span>"colou?r on colour: ? makes the u optional"</span> say
+<span>"x="</span> <span>"x=%d*"</span> ptn.is_match <span>"x=%d* on x=: * allows none at all"</span> say
+<span>"3.14"</span> <span>"%d%.%d"</span> ptn.is_match <span>"%d%.%d on 3.14: %. is a real point"</span> say
+</code></pre><p class="ex-label">Output</p><pre><code data-lang="text">$ pnx 12-ptn-steps.pnx
+yes %d+: a digit, one or more
+no  ^%d+: digits at the start, and it starts with a letter
+yes %a+ %d+$: letters, a space, digits at the end
+yes gr[ae]y on grey: [ae] is a or e
+yes colou?r on colour: ? makes the u optional
+yes x=%d* on x=: * allows none at all
+yes %d%.%d on 3.14: %. is a real point
+</code></pre></div><p><code>ptn.capture</code> reads the last match <strong>of this run</strong>. Reading it before any match is the fault <code>range</code>. A match made in another run is not seen — its text may be gone by then.</p><div class="example fault"><p class="ex-file"><code>12-capture-none.pnx</code></p><pre><code data-lang="pinax"><span>use</span> io .
+<span>use</span> ptn .
+<span>def</span> first_number <span>gives</span> <span>str</span> <span>do</span>
+  <span>1</span> ptn.capture                               <span>rem no match in this run yet: there is nothing to read</span>
+<span>end</span>
+first_number io.println
+</code></pre><p class="ex-label">Fault</p><pre><code data-lang="text">$ pnx 12-capture-none.pnx
+12-capture-none.pnx:4: index out of range
+called by
+  12-capture-none.pnx:6
+</code></pre></div><h3 id="s12-2">12.2 Regular expressions: <code>rex</code><a class="plink" href="#s12-2" aria-label="Link to this section" title="Link to this section">#</a></h3><p><code>rex</code> has regular expressions with alternation, counts (<code>{n,m}</code>), word boundaries (<code>\b</code>) and flags (<code>(?i)</code> and so on). It matches without going back, so any pattern ends in time proportional to the length of the text. A pattern is made into a program with <code>rex.rx</code>, and the block of <code>matches</code> takes the groups as parameters.</p><div class="example run"><p class="ex-file"><code>12-rex.pnx</code></p><pre><code data-lang="pinax"><span>use</span> io .
+<span>use</span> rex .
+<span>use</span> <span>str</span> .
+<span>rem Dates in any of two forms, rewritten to one.</span>
+<span>const</span> iso <span>r"(\d{4})-(\d{2})-(\d{2})"</span>
+<span>def</span> demo <span>do</span>
+  <span>"due 2026-10-15, paid 2026-11-02"</span> iso rex.rx <span>r"\3.\2.\1"</span> rex.replace io.println
+  <span>"id=7, x=20; name=kim, n=3"</span> <span>r"(\w+)=(\d+)"</span> rex.rx rex.matches <span>do</span> <span>to</span> value <span>to</span> key <span>to</span> whole
+    <span>args</span> key <span>" -> "</span> value . <span>cat</span> io.println
+  <span>end</span> each
+  <span>"a , b;c ,d"</span> <span>r"\s*[,;]\s*"</span> rex.rx rex.split <span>do</span> <span>to</span> p <span>args</span> <span>"&lt;"</span> p <span>">"</span> . <span>cat</span> io.print <span>end</span> each
+  <span>""</span> io.println
+<span>end</span>
+demo
+</code></pre><p class="ex-label">Output</p><pre><code data-lang="text">$ pnx 12-rex.pnx
+due 15.10.2026, paid 02.11.2026
+id -> 7
+x -> 20
+n -> 3
+&lt;a>&lt;b>&lt;c>&lt;d>
+</code></pre></div><p>A block can also make the text that replaces each match.</p><div class="example run"><p class="ex-file"><code>12-replace-by.pnx</code></p><pre><code data-lang="pinax"><span>use</span> io .
+<span>use</span> rex .
+<span>use</span> <span>str</span> .
+<span>buffer</span> out <span>128</span>
+<span>def</span> title s <span>str</span> <span>gives</span> <span>int</span> <span>or</span> <span>fail</span> <span>do</span>          <span>rem capitalize every word</span>
+  out clear
+  s <span>r"\b[a-z]"</span> rex.rx out <span>do</span> <span>to</span> w w <span>str</span>.upper <span>end</span> rex.replace_by <span>or_fail</span>
+<span>end</span>
+<span>def</span> show <span>do</span> <span>"the quick brown fox"</span> title <span>or_else</span> <span>to</span> e <span>-1</span> <span>end</span> <span>to</span> n  <span>args</span> out contents <span>" ("</span> n <span>" letters)"</span> . <span>cat</span> io.println <span>end</span>
+show
+</code></pre><p class="ex-label">Output</p><pre><code data-lang="text">$ pnx 12-replace-by.pnx
+The Quick Brown Fox (4 letters)
+</code></pre></div><p>Three more procedures search. <code>rex.match</code> gives the first match and fails when there is none. <code>rex.matches</code> is a rail that runs the block once per match; the block takes the whole match and one <code>str</code> per group. <code>rex.split</code> is the rail of the pieces between matches. <code>ptn</code> has the same rail, <code>ptn.matches</code>.</p><div class="example run"><p class="ex-file"><code>12-rex-words.pnx</code></p><pre><code data-lang="pinax"><span>use</span> io .
+<span>use</span> <span>str</span> .
+<span>use</span> rex .
+<span>def</span> demo <span>do</span>
+  <span>"order 66, aisle 7"</span> <span>r"\d+"</span> rex.rx rex.match <span>or_else</span> <span>to</span> e <span>"none"</span> <span>end</span> io.println
+  <span>"no digits here"</span> <span>r"\d+"</span> rex.rx rex.match <span>or_else</span> <span>to</span> e <span>"none"</span> <span>end</span> io.println
+  <span>"x=1, y=22"</span> <span>r"(\w)=(\d+)"</span> rex.rx rex.matches <span>do</span> <span>to</span> value <span>to</span> name <span>to</span> whole
+    <span>args</span> name <span>" is "</span> value . <span>cat</span> io.println
+  <span>end</span> each
+  <span>"a;b;;c"</span> <span>r";"</span> rex.rx rex.split <span>do</span> <span>to</span> p <span>args</span> <span>"["</span> p <span>"]"</span> . <span>cat</span> io.print <span>end</span> each
+  <span>""</span> io.println
+<span>end</span>
+demo
+</code></pre><p class="ex-label">Output</p><pre><code data-lang="text">$ pnx 12-rex-words.pnx
+66
+none
+x is 1
+y is 22
+[a][b][][c]
+</code></pre></div><div class="example run"><p class="ex-file"><code>12-ptn-matches.pnx</code></p><pre><code data-lang="pinax"><span>use</span> io .
+<span>use</span> ptn .
+<span>def</span> demo <span>do</span>
+  <span>"x=1, y=22, z=333"</span> <span>"%a=%d+"</span> ptn.matches <span>do</span> <span>to</span> m <span>args</span> <span>"&lt;"</span> m <span>">"</span> . <span>cat</span> io.print <span>end</span> each
+  <span>""</span> io.println
+<span>end</span>
+demo
+</code></pre><p class="ex-label">Output</p><pre><code data-lang="text">$ pnx 12-ptn-matches.pnx
+&lt;x=1>&lt;y=22>&lt;z=333>
+</code></pre></div><table><thead><tr><th><strong>Token</strong></th><th><strong>Stack after it</strong></th><th><strong>What happened</strong></th></tr></thead><tbody><tr><td><code>"order 66, aisle 7" r"\d+" rex.rx</code></td><td><code>"order 66, aisle 7" re</code></td><td>The text and the pattern program; <code>rex.rx</code> builds it at load.</td></tr><tr><td><code>rex.match</code></td><td><code>"66"</code></td><td>A view of the first match. With none, it fails.</td></tr><tr><td><code>or_else to e "none" end</code></td><td><code>"66"</code></td><td>Success: skipped.</td></tr><tr><td><code>io.println</code></td><td><code>—</code></td><td>Prints it.</td></tr></tbody></table><div class="box mistake"><p class="box-title">Common mistake: Writing a regular expression in an ordinary string</p><code>"\d+"</code> is refused, because in an ordinary string <code>\d</code> is an unknown escape. Worse is <code>"\b"</code>: it becomes a backspace character and quietly means something else. Write patterns in raw strings <code>r"…"</code>.<div class="example refused"><p class="ex-file"><code>12-escape.pnx</code></p><pre><code data-lang="pinax"><span>use</span> rex .
+<span>def</span> digits s <span>str</span> <span>gives</span> <span>bool</span> <span>do</span> s <span>"</span><span>\d</span><span>+"</span> rex.rx rex.is_match <span>end</span>
+</code></pre><p class="ex-label">Refused</p><pre><code data-lang="text">$ pnx 12-escape.pnx
+12-escape.pnx:2:35: unknown escape; a raw string r"..." keeps backslashes as written
+</code></pre></div></div><h3 id="s12-3">12.3 Patterns are constants<a class="plink" href="#s12-3" aria-label="Link to this section" title="Link to this section">#</a></h3><p>The patterns of <code>ptn</code> and of <code>rex.rx</code> shall be literals or <code>const</code>s, so that the processor can check them at load and make them into programs. A malformed pattern is refused before anything runs.</p><div class="example refused"><p class="ex-file"><code>12-pattern-variable.pnx</code></p><pre><code data-lang="pinax"><span>use</span> rex .
+<span>def</span> find s <span>str</span>, p <span>str</span> <span>gives</span> <span>bool</span> <span>do</span> s p rex.rx rex.is_match <span>end</span>
+</code></pre><p class="ex-label">Refused</p><pre><code data-lang="text">$ pnx 12-pattern-variable.pnx
+12-pattern-variable.pnx:2:41: rx takes a string literal or a const name; a pattern made while running is rex.compile
+</code></pre></div><p>When a pattern made while running is needed, use <code>rex.compile</code>. A malformed pattern comes back as a failure (<code>format</code>).</p><div class="example run"><p class="ex-file"><code>12-compile.pnx</code></p><pre><code data-lang="pinax"><span>use</span> io .
+<span>use</span> rex .
+<span>use</span> env .
+<span>def</span> count_matches pattern <span>str</span>, s <span>str</span> <span>gives</span> <span>int</span> <span>or</span> <span>fail</span> <span>do</span>
+  pattern rex.compile <span>or_fail</span> <span>to</span> re
+  <span>0</span> <span>to</span> n
+  s re rex.matches <span>do</span> <span>to</span> m n <span>1</span> add <span>to</span> n <span>end</span> each
+  n
+<span>end</span>
+<span>def</span> main <span>do</span>
+  <span>1</span> env.arg <span>or_else</span> <span>to</span> e <span>"x"</span> <span>end</span> <span>to</span> p
+  <span>args</span> <span>"matches of "</span> p <span>": "</span> p <span>"a1 b22 c333"</span> count_matches <span>or_else</span> <span>to</span> e <span>-1</span> <span>end</span> . <span>cat</span> io.println
+  <span>"("</span> <span>"a1"</span> count_matches <span>or_else</span> <span>to</span> e <span>args</span> <span>"bad pattern: "</span> e err_text . <span>cat</span> io.println <span>-1</span> <span>end</span> drop
+<span>end</span>
+main
+</code></pre><p class="ex-label">Output</p><pre><code data-lang="text">$ pnx 12-compile.pnx [0-9]+
+matches of [0-9]+: 3
+bad pattern: format
+</code></pre></div><div class="box qa"><p class="box-title">Q&amp;A</p><p><strong>Q. Which do I use, <code>ptn</code> or <code>rex</code>?</strong></p><p>A. For short patterns with a few captures <code>ptn</code> is lighter. When you need alternation or counts, when the pattern comes from outside, or when the text is very long, use <code>rex</code>. <code>ptn</code> goes back and tries again, so a bad pattern runs into its step limit and stops with a fault.</p></div><div class="box qa"><p class="box-title">Q&amp;A</p><p><strong>Q. Is a match copied?</strong></p><p>A. No. What <code>rex.match</code> gives, the groups and the pieces of <code>split</code> are all views of the original text (chapter 5). Only replaced text is new: <code>replace</code> writes it in the region, <code>replace_into</code> and <code>replace_by</code> into a buffer.</p></div><div class="box summary"><p class="box-title">Summary</p><ul><li><code>ptn</code> has Lua-sized patterns; captures are read with <code>ptn.capture</code>, and with no match in the run it is the fault <code>range</code> (standard 16.6).</li><li><code>rex</code> has regular expressions that never go back; groups become block parameters (16.7).</li><li>Patterns are literals or <code>const</code>s; one made while running goes through <code>rex.compile</code> (16.6, 16.7).</li><li>Regular expressions are written in raw strings (6.5).</li></ul></div>
+<div class="nav"><a href="12.html">← Prev</a><span class="sp"></span><a href="index.html">Contents</a><span class="sp"></span><a href="14.html">Next →</a></div>
+</div></main>
+<script type="application/json" id="doc-data">{"lang": "en", "other": "../html-ko/", "ver": "v0.44.1", "toc_full": "toc.html", "pdf": "https://github.com/rubidus-api/pinax_lang/releases/download/v0.44.1/pinax-manual-v0.44.1-en.pdf", "repo": "https://github.com/rubidus-api/pinax_lang", "home": "https://rubidus-api.github.io/", "repos": "https://github.com/rubidus-api", "t_repo": "This manual on GitHub", "t_home": "rubidus-api.github.io --- every published project", "t_repos": "github.com/rubidus-api --- every repository", "links": [], "colors": true, "search_none": "Nothing found"}</script><script src="/kit/v1/doc.js" onerror="var s=document.createElement('script');s.src='../assets/kit/v1/doc.js';document.body.appendChild(s)"></script></body></html>

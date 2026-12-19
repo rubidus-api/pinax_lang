@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3 Procedures and signatures — Pinax Manual</title><link rel="alternate" hreflang="ko" href="../../ko/manual/"><link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml"><style>@font-face { font-family:"Doc Serif"; src:url("../../fonts/serif.woff2") format("woff2");
+  font-weight:400; font-style:normal; font-display:swap;
+  unicode-range:U+0000-024F,U+2000-206F,U+20A0-20BF,U+2100-21FF,U+2190-2BFF; }
+@font-face { font-family:"Doc Serif"; src:url("../../fonts/serif-bold.woff2") format("woff2");
+  font-weight:700; font-style:normal; font-display:swap;
+  unicode-range:U+0000-024F,U+2000-206F,U+20A0-20BF,U+2100-21FF,U+2190-2BFF; }
+@font-face { font-family:"Doc Serif"; src:url("../../fonts/serif-italic.woff2") format("woff2");
+  font-weight:400; font-style:italic; font-display:swap;
+  unicode-range:U+0000-024F,U+2000-206F,U+20A0-20BF,U+2100-21FF,U+2190-2BFF; }
+@font-face { font-family:"Doc Serif"; src:url("../../fonts/serif-kr.woff2") format("woff2");
+  font-weight:400; font-style:normal; font-display:swap; }
+@font-face { font-family:"Doc Serif"; src:url("../../fonts/serif-kr-bold.woff2") format("woff2");
+  font-weight:700; font-style:normal; font-display:swap; }
+@font-face { font-family:"Doc Sans"; src:url("../../fonts/sans.woff2") format("woff2");
+  font-weight:400; font-style:normal; font-display:swap;
+  unicode-range:U+0000-024F,U+2000-206F,U+20A0-20BF,U+2100-21FF,U+2190-2BFF; }
+@font-face { font-family:"Doc Sans"; src:url("../../fonts/sans-bold.woff2") format("woff2");
+  font-weight:700; font-style:normal; font-display:swap;
+  unicode-range:U+0000-024F,U+2000-206F,U+20A0-20BF,U+2100-21FF,U+2190-2BFF; }
+@font-face { font-family:"Doc Sans"; src:url("../../fonts/sans-kr.woff2") format("woff2");
+  font-weight:400; font-style:normal; font-display:swap; }
+@font-face { font-family:"Doc Sans"; src:url("../../fonts/sans-kr-bold.woff2") format("woff2");
+  font-weight:700; font-style:normal; font-display:swap; }
+@font-face { font-family:"Doc Mono"; src:url("../../fonts/mono.woff2") format("woff2");
+  font-weight:400; font-style:normal; font-display:swap; }
+@font-face { font-family:"Doc Mono"; src:url("../../fonts/mono-bold.woff2") format("woff2");
+  font-weight:700; font-style:normal; font-display:swap; }
+@font-face { font-family:"Doc Mono En"; src:url("../../fonts/mono-en.woff2") format("woff2");
+  font-weight:400; font-style:normal; font-display:swap; }
+@font-face { font-family:"Doc Mono En"; src:url("../../fonts/mono-en-bold.woff2") format("woff2");
+  font-weight:700; font-style:normal; font-display:swap; }
+</style><link rel="stylesheet" href="/kit/v1/doc.css" onerror="this.onerror=null;this.href='../assets/kit/v1/doc.css'"><style>div.box { border-left:3px solid var(--box-rule); background:var(--box-bg); padding:.4rem .9rem; margin:1rem 0; }
+div.box.mistake { border-left-color:var(--danger); }
+p.box-title { font-weight:700; margin:.2rem 0; }
+div.example p.ex-file, div.example p.ex-label { font-size:var(--fs-small); color:var(--muted); margin:.6rem 0 .2rem; }
+div.example.refused p.ex-label, div.example.fault p.ex-label { color:var(--danger); }
+div.example.refused pre:last-child, div.example.fault pre:last-child { border-left:3px solid var(--danger); }
+main h1.doc-title, main p.doc-sub { display:none; }
+</style>
+<script>(function(){try{var L=localStorage,o='doc-read';if(o&&o!=='doc-read'&&L.getItem(o)!==null&&L.getItem('doc-read')===null){var v=JSON.parse(L.getItem(o)||'{}');delete v.width;L.setItem('doc-read',JSON.stringify(v));L.removeItem(o);}var s=JSON.parse(L.getItem('doc-read')||'{}');var r=document.documentElement;if(s.theme&&s.theme!=='auto')r.setAttribute('data-theme',s.theme);if(s.fg)r.style.setProperty('--fg',s.fg);if(s.bg)r.style.setProperty('--bg',s.bg);if(s.link)r.style.setProperty('--link',s.link);if(s.width==='fit')r.setAttribute('data-measure','fit');if(s.layout==='desktop'||s.layout==='mobile')r.setAttribute('data-layout',s.layout);if(s.layout==='desktop'){var m=document.querySelector('meta[name=viewport]');if(m)m.setAttribute('content','width=1100');}}catch(e){}})();</script></head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<div class="bar"><button class="menu-btn" id="set-open" type="button" aria-expanded="false" aria-controls="here-panel" aria-label="Menu" title="Menu">☰</button><a class="back" href="index.html" title="Back">← <span class="lbl">Back</span></a><span class="place"><strong><a href="index.html">Pinax Manual</a></strong><span class="cur"> › ch. 3</span></span><span class="bar-nav"><a class="nb prev" href="03.html">‹ <span class="lbl">Prev</span></a><a class="nb toc" href="index.html"><span class="lbl">TOC</span></a><a class="nb next" href="05.html"><span class="lbl">Next</span> ›</a></span></div><div id="here-panel" class="here-panel" hidden><div class="here-head"><strong>Contents of this chapter</strong></div><div class="here-body"><a class="lv3" href="#s3-1"><span class="tf-no">3.1</span>What a signature does</a><a class="lv3" href="#s3-2"><span class="tf-no">3.2</span>What happens at a call</a><a class="lv3" href="#s3-3"><span class="tf-no">3.3</span>Named inputs and bare inputs</a><a class="lv3" href="#s3-4"><span class="tf-no">3.4</span>Programs that break their signature</a><a class="lv3" href="#s3-5"><span class="tf-no">3.5</span>Procedures that call themselves</a><a class="lv3" href="#s3-6"><span class="tf-no">3.6</span>Values of any number and kind</a></div></div>
+<main id="content"><div class="wrap">
+<h2>3 Procedures and signatures</h2><div class="box opening"><p><strong>Builds on</strong>: Chapter 1 (making procedures), chapter 2 (the stack).</p><p><strong>Questions this chapter answers</strong></p><ul><li>What goes into a signature, and what does the processor check with it?</li><li>What is the difference between naming an input and not?</li><li>How are procedures with two results, and procedures that call themselves, written?</li></ul></div><h3 id="s3-1">3.1 What a signature does<a class="plink" href="#s3-1" aria-label="Link to this section" title="Link to this section">#</a></h3><p>Every procedure has a <strong>signature</strong>: its inputs, <code>gives</code>, its results, and <code>or fail</code> if it can fail. The processor checks the signature from both sides: where the procedure is called, that the top values of the stack match the input types; in the body, that the stack is exactly the results when the body ends.</p><div class="example run"><p class="ex-file"><code>03-temperature.pnx</code></p><pre><code data-lang="pinax"><span>use</span> io .
+<span>use</span> <span>str</span> .
+<span>rem Celsius and Fahrenheit, in tenths of a degree so that everything stays an int.</span>
+<span>def</span> c_to_f tenths <span>int</span> <span>gives</span> <span>int</span> <span>do</span> tenths <span>9</span> mul <span>5</span> div <span>320</span> add <span>end</span>
+<span>def</span> f_to_c tenths <span>int</span> <span>gives</span> <span>int</span> <span>do</span> tenths <span>320</span> sub <span>5</span> mul <span>9</span> div <span>end</span>
+<span>def</span> show tenths <span>int</span> <span>gives</span> <span>str</span> <span>do</span>                  <span>rem 365 -> "36.5"</span>
+  tenths <span>10</span> div <span>to</span> whole
+  tenths <span>10</span> mod abs <span>to</span> part
+  <span>args</span> whole <span>"."</span> part . <span>cat</span>
+<span>end</span>
+<span>args</span> <span>"36.5 C = "</span> <span>365</span> c_to_f show <span>" F"</span> . <span>cat</span> io.println
+<span>args</span> <span>"98.6 F = "</span> <span>986</span> f_to_c show <span>" C"</span> . <span>cat</span> io.println
+</code></pre><p class="ex-label">Output</p><pre><code data-lang="text">$ pnx 03-temperature.pnx
+36.5 C = 97.7 F
+98.6 F = 37.0 C
+</code></pre></div><p><code>show</code> takes one <code>int</code> and gives one <code>str</code>, so <code>365 c_to_f show</code> can be one item of a <code>cat</code>. Temperatures are kept in tenths of a degree as <code>int</code>s, so the arithmetic is exact; for quantities of unknown scale there is <code>float</code> (chapter 2).</p><p>A signature is one line that says what the procedure does to the stack. <code>(tenths int gives int)</code> means “takes one <code>int</code> off the top and puts one <code>int</code> on”. So the caller’s stack can be followed without reading the body.</p><table><thead><tr><th><strong>Token</strong></th><th><strong>Stack after it</strong></th><th><strong>What happened</strong></th></tr></thead><tbody><tr><td><code>365</code></td><td><code>365</code></td><td>The value goes on.</td></tr><tr><td><code>c_to_f</code></td><td><code>977</code></td><td>As its signature says: one <code>int</code> off, one <code>int</code> on.</td></tr><tr><td><code>show</code></td><td><code>"97.7"</code></td><td>One <code>int</code> off, one <code>str</code> on.</td></tr></tbody></table><h3 id="s3-2">3.2 What happens at a call<a class="plink" href="#s3-2" aria-label="Link to this section" title="Link to this section">#</a></h3><p>At a call the processor takes as many values off the top of the stack as the signature has inputs, and gives them to the procedure. <strong>The value put on first is the first input</strong>. The body of the procedure starts with an <strong>empty stack</strong> — the caller’s values further down can be neither seen nor touched. When the body ends the stack shall hold exactly the results of the signature, and those values go onto the caller’s stack.</p><div class="example run"><p class="ex-file"><code>03-arg-order.pnx</code></p><pre><code data-lang="pinax"><span>use</span> io .
+<span>use</span> <span>str</span> .
+<span>def</span> minus a <span>int</span>, b <span>int</span> <span>gives</span> <span>int</span> <span>do</span> a b sub <span>end</span>   <span>rem a - b</span>
+<span>10</span> <span>3</span> minus <span>str</span>.to_str io.println                  <span>rem 10 was pushed first, so a = 10 and b = 3: 7</span>
+<span>3</span> <span>10</span> minus <span>str</span>.to_str io.println                  <span>rem the other way round: -7</span>
+<span>def</span> half_of_sum a <span>int</span>, b <span>int</span> <span>gives</span> <span>int</span> <span>do</span>
+  a b add                                         <span>rem the body starts with an empty stack</span>
+  <span>2</span> div                                           <span>rem and must end holding one int</span>
+<span>end</span>
+<span>4</span> <span>8</span> half_of_sum <span>str</span>.to_str io.println             <span>rem (4 + 8) / 2 = 6</span>
+</code></pre><p class="ex-label">Output</p><pre><code data-lang="text">$ pnx 03-arg-order.pnx
+7
+-7
+6
+</code></pre></div><p>In <code>10 3 minus</code>, <code>10</code> went on first, so <code>a</code> is 10 and <code>b</code> is 3 — the same as the “first on the left” rule of subtraction (chapter 2). Follow the body of <code>half_of_sum</code>. The caller’s stack held <code>4 8</code>; inside the body they are the names <code>a</code> and <code>b</code>, and the stack starts empty.</p><table><thead><tr><th><strong>Token</strong></th><th><strong>Stack after it</strong></th><th><strong>What happened</strong></th></tr></thead><tbody><tr><td>(the body starts)</td><td><code>—</code></td><td><code>a</code> is 4 and <code>b</code> is 8. The stack is empty.</td></tr><tr><td><code>a b</code></td><td><code>4 8</code></td><td>Using a name puts its value on.</td></tr><tr><td><code>add</code></td><td><code>12</code></td><td>Adds.</td></tr><tr><td><code>2 div</code></td><td><code>6</code></td><td>Divides by 2. One <code>int</code> when the body ends — as the signature says.</td></tr></tbody></table><h3 id="s3-3">3.3 Named inputs and bare inputs<a class="plink" href="#s3-3" aria-label="Link to this section" title="Link to this section">#</a></h3><p>An input with a name (<code>a int</code>) becomes a local of that name, and the body starts with an empty stack. An input given as a type only (<code>int</code>) stays on the stack when the body starts. One signature cannot mix the two.</p><div class="example run"><p class="ex-file"><code>03-two-results.pnx</code></p><pre><code data-lang="pinax"><span>use</span> io .
+<span>def</span> divmod a <span>int</span>, b <span>int</span> <span>gives</span> q <span>int</span>, r <span>int</span> <span>do</span> a b div a b mod <span>end</span>   <span>rem two results</span>
+<span>def</span> bare_square <span>int</span> <span>gives</span> <span>int</span> <span>do</span> dup mul <span>end</span>                          <span>rem a bare input stays on the stack</span>
+<span>def</span> show <span>do</span> <span>17</span> <span>5</span> divmod <span>to</span> r <span>to</span> q <span>args</span> <span>"17 = 5 * "</span> q <span>" + "</span> r . <span>cat</span> io.println <span>end</span>
+show
+<span>args</span> <span>"7 squared is "</span> <span>7</span> bare_square . <span>cat</span> io.println
+</code></pre><p class="ex-label">Output</p><pre><code data-lang="text">$ pnx 03-two-results.pnx
+17 = 5 * 3 + 2
+7 squared is 49
+</code></pre></div><p><code>divmod</code> has two results. The names <code>q</code> and <code>r</code> on the results side are for the reader only; they make no locals. The caller takes both with <code>to r to q</code>. The name written first takes the top value — the reverse of the order of the signature.</p><p><code>bare_square</code> has no name for its input. Then the value does not become a name: the body starts <strong>with it still on the stack</strong>. The body of <code>7 bare_square</code> starts with one <code>7</code> on the stack, and <code>dup mul</code> squares it.</p><table><thead><tr><th><strong>Token</strong></th><th><strong>Stack after it</strong></th><th><strong>What happened</strong></th></tr></thead><tbody><tr><td>(the body starts)</td><td><code>7</code></td><td>A bare input stays on the stack.</td></tr><tr><td><code>dup</code></td><td><code>7 7</code></td><td>One more.</td></tr><tr><td><code>mul</code></td><td><code>49</code></td><td>Multiplies. One result is left.</td></tr></tbody></table><p>One signature cannot mix named and bare inputs: it would be unclear which values stay on the stack.</p><div class="example refused"><p class="ex-file"><code>03-mixed-inputs.pnx</code></p><pre><code data-lang="pinax"><span>def</span> scale n <span>int</span>, <span>int</span> <span>gives</span> <span>int</span> <span>do</span> n mul <span>end</span>       <span>rem one input named, the other bare</span>
+</code></pre><p class="ex-label">Refused</p><pre><code data-lang="text">$ pnx 03-mixed-inputs.pnx
+03-mixed-inputs.pnx:1:32: inputs are all named or all bare types, not a mix
+</code></pre></div><div class="box qa"><p class="box-title">Q&amp;A</p><p><strong>Q. With three or more inputs, which is better?</strong></p><p>A. Name them. Two values can be handled with <code>dup</code> and <code>swap</code>, but from three on the stack is hard to follow in one’s head. That is also why Pinax has no <code>rot</code> or <code>pick</code>.</p></div><h3 id="s3-4">3.4 Programs that break their signature<a class="plink" href="#s3-4" aria-label="Link to this section" title="Link to this section">#</a></h3><div class="example refused"><p class="ex-file"><code>03-result-wrong.pnx</code></p><pre><code data-lang="pinax"><span>def</span> area w <span>int</span>, h <span>int</span> <span>gives</span> <span>int</span> <span>do</span> w h mul w <span>end</span>
+</code></pre><p class="ex-label">Refused</p><pre><code data-lang="text">$ pnx 03-result-wrong.pnx
+03-result-wrong.pnx:1:46: the stack does not hold exactly the results of the signature here
+</code></pre></div><p>When the body ends there are two values on the stack (the result of <code>w h mul</code>, and <code>w</code>), but the signature promised one.</p><div class="example refused"><p class="ex-file"><code>03-call-wrong.pnx</code></p><pre><code data-lang="pinax"><span>use</span> io .
+<span>def</span> greet name <span>str</span> <span>do</span> <span>args</span> <span>"Hi "</span> name . <span>cat</span> io.println <span>end</span>
+<span>42</span> greet
+</code></pre><p class="ex-label">Refused</p><pre><code data-lang="text">$ pnx 03-call-wrong.pnx
+03-call-wrong.pnx:3:4: an argument has another type than the procedure's signature asks for
+</code></pre></div><p><code>greet</code> takes a <code>str</code>, and was given <code>42</code>. The check happens before running, so such a mistake always shows, whether that line would ever run or not.</p><p>A procedure without results (a signature without <code>gives</code>) shall end its body with an empty stack. To give a computed value back, write the result in the signature: <code>(n int gives int)</code>.</p><div class="example refused"><p class="ex-file"><code>03-no-result.pnx</code></p><pre><code data-lang="pinax"><span>use</span> io .
+<span>def</span> double n <span>int</span> <span>do</span> n <span>2</span> mul <span>end</span>                   <span>rem the signature gives nothing, yet a value is left</span>
+</code></pre><p class="ex-label">Refused</p><pre><code data-lang="text">$ pnx 03-no-result.pnx
+03-no-result.pnx:2:29: the stack does not hold exactly the results of the signature here
+</code></pre></div><div class="box mistake"><p class="box-title">Common mistake: Naming a variable after a core procedure</p>Common procedures such as <code>sum</code>, <code>count</code>, <code>first</code> and <code>add</code> are all names of core procedures. Pinax does not let a visible name be hidden by another (no hiding), so parameters and locals with those names are refused.<div class="example refused"><p class="ex-file"><code>03-taken-name.pnx</code></p><pre><code data-lang="pinax"><span>def</span> average sum <span>int</span>, count <span>int</span> <span>gives</span> <span>int</span> <span>do</span> sum count div <span>end</span>
+</code></pre><p class="ex-label">Refused</p><pre><code data-lang="text">$ pnx 03-taken-name.pnx
+03-taken-name.pnx:1:45: sum is a procedure of the language; choose another name
+</code></pre></div>Use other names such as <code>total</code>, <code>n</code> or <code>items</code>. Reserved words such as <code>when</code>, <code>end</code> and <code>text</code> cannot be names either.</div><h3 id="s3-5">3.5 Procedures that call themselves<a class="plink" href="#s3-5" aria-label="Link to this section" title="Link to this section">#</a></h3><div class="example run"><p class="ex-file"><code>03-recursion.pnx</code></p><pre><code data-lang="pinax"><span>use</span> io .
+<span>def</span> gcd a <span>int</span>, b <span>int</span> <span>gives</span> <span>int</span> <span>do</span> b <span>0</span> eq <span>if</span> a <span>else</span> b a b mod gcd <span>end</span> <span>end</span>   <span>rem a tail call</span>
+<span>def</span> fib n <span>int</span> <span>gives</span> <span>int</span> <span>do</span> n <span>2</span> lt <span>if</span> n <span>else</span> n <span>1</span> sub fib n <span>2</span> sub fib add <span>end</span> <span>end</span>
+<span>args</span> <span>"gcd(1071, 462) = "</span> <span>1071</span> <span>462</span> gcd . <span>cat</span> io.println
+<span>args</span> <span>"fib(20) = "</span> <span>20</span> fib . <span>cat</span> io.println
+</code></pre><p class="ex-label">Output</p><pre><code data-lang="text">$ pnx 03-recursion.pnx
+gcd(1071, 462) = 21
+fib(20) = 6765
+</code></pre></div><p>A procedure may call itself without announcing it. A <strong>tail call</strong> — a call that is the last thing a procedure does, as in <code>gcd</code> — reuses the place, so the depth does not grow. A call with work left after it, as in <code>fib</code>, piles up depth, and too deep stops with the fault <code>depth</code>. Two procedures that call each other announce one with <code>forward NAME signature end</code>.</p><div class="box qa"><p class="box-title">Q&amp;A</p><p><strong>Q. A procedure’s body is long and I lose the stack. What do I do?</strong></p><p>A. <code>pnx see FILE</code> shows the stack at the end of every line of a definition (chapter 15). Write the body one step per line, and name the values in the middle with <code>to NAME</code> (chapter 4): then no more than two values are on the stack at once.</p></div><h3 id="s3-6">3.6 Values of any number and kind<a class="plink" href="#s3-6" aria-label="Link to this section" title="Link to this section">#</a></h3><p>A procedure takes a fixed number of values of fixed types. When the number or the kinds vary, the procedure takes one value of the type <strong>args</strong>: a parameter <code>NAME args</code>. The caller builds it with <code>args … .</code>, any values separated only by spaces and ended by a period.</p><div class="example run"><p class="ex-file"><code>03-args.pnx</code></p><pre><code data-lang="pinax"><span>use</span> io .
+<span>use</span> <span>str</span> .
+<span>def</span> log label <span>str</span>, rest <span>args</span> <span>do</span>               <span>rem rest takes any number of values, of any kinds</span>
+  <span>args</span> label <span>": "</span> rest <span>args</span>.len <span>str</span>.to_str <span>" values, the first kind "</span> <span>0</span> rest <span>args</span>.kind <span>or_else</span> <span>to</span> e <span>0</span> <span>end</span> . <span>cat</span> io.println
+  rest <span>cat</span> io.println                         <span>rem and all of them written as cat writes them</span>
+<span>end</span>
+<span>"point"</span> <span>args</span> <span>3</span> <span>4</span> . log
+<span>"user"</span> <span>args</span> <span>"kim"</span> <span>30</span> <span>true</span> <span>1</span>.50 . log
+</code></pre><p class="ex-label">Output</p><pre><code data-lang="text">$ pnx 03-args.pnx
+point: 2 values, the first kind 1
+34
+user: 4 values, the first kind 3
+kim30true1.50
+</code></pre></div><p><code>rest args.len</code> is the number of values, <code>i rest args.kind</code> the kind of value <code>i</code>, and <code>i rest args.int</code>, <code>args.str</code>, <code>args.bool</code> read one by its kind; a value of another kind is a failure, like an index out of range. An args is made in the region, and it is a parameter only: it is not stored and not returned, and it goes on to another procedure that takes <code>args</code>.</p><div class="box summary"><p class="box-title">Summary</p><ul><li>Every procedure has a signature, checked where it is called and in its body (standard 9.2).</li><li>The value put on first is the first input. The body starts with an empty stack (bare inputs stay on it) and ends with only its results (9.2).</li><li>Named inputs become locals; bare inputs stay on the stack; they do not mix (9.2).</li><li>Several results are taken with <code>to b to a</code>; the name written first takes the top (9.4).</li><li>A visible name (core procedures included) cannot be used for a new name (9.5).</li><li>Tail calls do not grow the depth (9.6).</li></ul></div>
+<div class="nav"><a href="03.html">← Prev</a><span class="sp"></span><a href="index.html">Contents</a><span class="sp"></span><a href="05.html">Next →</a></div>
+</div></main>
+<script type="application/json" id="doc-data">{"lang": "en", "other": "../html-ko/", "ver": "v0.44.1", "toc_full": "toc.html", "pdf": "https://github.com/rubidus-api/pinax_lang/releases/download/v0.44.1/pinax-manual-v0.44.1-en.pdf", "repo": "https://github.com/rubidus-api/pinax_lang", "home": "https://rubidus-api.github.io/", "repos": "https://github.com/rubidus-api", "t_repo": "This manual on GitHub", "t_home": "rubidus-api.github.io --- every published project", "t_repos": "github.com/rubidus-api --- every repository", "links": [], "colors": true, "search_none": "Nothing found"}</script><script src="/kit/v1/doc.js" onerror="var s=document.createElement('script');s.src='../assets/kit/v1/doc.js';document.body.appendChild(s)"></script></body></html>

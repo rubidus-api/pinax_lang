@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>6 Collections — Pinax Manual</title><link rel="alternate" hreflang="ko" href="../../ko/manual/"><link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml"><style>@font-face { font-family:"Doc Serif"; src:url("../../fonts/serif.woff2") format("woff2");
+  font-weight:400; font-style:normal; font-display:swap;
+  unicode-range:U+0000-024F,U+2000-206F,U+20A0-20BF,U+2100-21FF,U+2190-2BFF; }
+@font-face { font-family:"Doc Serif"; src:url("../../fonts/serif-bold.woff2") format("woff2");
+  font-weight:700; font-style:normal; font-display:swap;
+  unicode-range:U+0000-024F,U+2000-206F,U+20A0-20BF,U+2100-21FF,U+2190-2BFF; }
+@font-face { font-family:"Doc Serif"; src:url("../../fonts/serif-italic.woff2") format("woff2");
+  font-weight:400; font-style:italic; font-display:swap;
+  unicode-range:U+0000-024F,U+2000-206F,U+20A0-20BF,U+2100-21FF,U+2190-2BFF; }
+@font-face { font-family:"Doc Serif"; src:url("../../fonts/serif-kr.woff2") format("woff2");
+  font-weight:400; font-style:normal; font-display:swap; }
+@font-face { font-family:"Doc Serif"; src:url("../../fonts/serif-kr-bold.woff2") format("woff2");
+  font-weight:700; font-style:normal; font-display:swap; }
+@font-face { font-family:"Doc Sans"; src:url("../../fonts/sans.woff2") format("woff2");
+  font-weight:400; font-style:normal; font-display:swap;
+  unicode-range:U+0000-024F,U+2000-206F,U+20A0-20BF,U+2100-21FF,U+2190-2BFF; }
+@font-face { font-family:"Doc Sans"; src:url("../../fonts/sans-bold.woff2") format("woff2");
+  font-weight:700; font-style:normal; font-display:swap;
+  unicode-range:U+0000-024F,U+2000-206F,U+20A0-20BF,U+2100-21FF,U+2190-2BFF; }
+@font-face { font-family:"Doc Sans"; src:url("../../fonts/sans-kr.woff2") format("woff2");
+  font-weight:400; font-style:normal; font-display:swap; }
+@font-face { font-family:"Doc Sans"; src:url("../../fonts/sans-kr-bold.woff2") format("woff2");
+  font-weight:700; font-style:normal; font-display:swap; }
+@font-face { font-family:"Doc Mono"; src:url("../../fonts/mono.woff2") format("woff2");
+  font-weight:400; font-style:normal; font-display:swap; }
+@font-face { font-family:"Doc Mono"; src:url("../../fonts/mono-bold.woff2") format("woff2");
+  font-weight:700; font-style:normal; font-display:swap; }
+@font-face { font-family:"Doc Mono En"; src:url("../../fonts/mono-en.woff2") format("woff2");
+  font-weight:400; font-style:normal; font-display:swap; }
+@font-face { font-family:"Doc Mono En"; src:url("../../fonts/mono-en-bold.woff2") format("woff2");
+  font-weight:700; font-style:normal; font-display:swap; }
+</style><link rel="stylesheet" href="/kit/v1/doc.css" onerror="this.onerror=null;this.href='../assets/kit/v1/doc.css'"><style>div.box { border-left:3px solid var(--box-rule); background:var(--box-bg); padding:.4rem .9rem; margin:1rem 0; }
+div.box.mistake { border-left-color:var(--danger); }
+p.box-title { font-weight:700; margin:.2rem 0; }
+div.example p.ex-file, div.example p.ex-label { font-size:var(--fs-small); color:var(--muted); margin:.6rem 0 .2rem; }
+div.example.refused p.ex-label, div.example.fault p.ex-label { color:var(--danger); }
+div.example.refused pre:last-child, div.example.fault pre:last-child { border-left:3px solid var(--danger); }
+main h1.doc-title, main p.doc-sub { display:none; }
+</style>
+<script>(function(){try{var L=localStorage,o='doc-read';if(o&&o!=='doc-read'&&L.getItem(o)!==null&&L.getItem('doc-read')===null){var v=JSON.parse(L.getItem(o)||'{}');delete v.width;L.setItem('doc-read',JSON.stringify(v));L.removeItem(o);}var s=JSON.parse(L.getItem('doc-read')||'{}');var r=document.documentElement;if(s.theme&&s.theme!=='auto')r.setAttribute('data-theme',s.theme);if(s.fg)r.style.setProperty('--fg',s.fg);if(s.bg)r.style.setProperty('--bg',s.bg);if(s.link)r.style.setProperty('--link',s.link);if(s.width==='fit')r.setAttribute('data-measure','fit');if(s.layout==='desktop'||s.layout==='mobile')r.setAttribute('data-layout',s.layout);if(s.layout==='desktop'){var m=document.querySelector('meta[name=viewport]');if(m)m.setAttribute('content','width=1100');}}catch(e){}})();</script></head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<div class="bar"><button class="menu-btn" id="set-open" type="button" aria-expanded="false" aria-controls="here-panel" aria-label="Menu" title="Menu">☰</button><a class="back" href="index.html" title="Back">← <span class="lbl">Back</span></a><span class="place"><strong><a href="index.html">Pinax Manual</a></strong><span class="cur"> › ch. 6</span></span><span class="bar-nav"><a class="nb prev" href="06.html">‹ <span class="lbl">Prev</span></a><a class="nb toc" href="index.html"><span class="lbl">TOC</span></a><a class="nb next" href="08.html"><span class="lbl">Next</span> ›</a></span></div><div id="here-panel" class="here-panel" hidden><div class="here-head"><strong>Contents of this chapter</strong></div><div class="here-body"><a class="lv3" href="#s6-1"><span class="tf-no">6.1</span>Arrays</a><a class="lv3" href="#s6-2"><span class="tf-no">6.2</span>Lists</a><a class="lv3" href="#s6-3"><span class="tf-no">6.3</span>Queues</a><a class="lv3" href="#s6-4"><span class="tf-no">6.4</span>Filtering and mapping into a place</a><a class="lv3" href="#s6-5"><span class="tf-no">6.5</span>Passing a collection to a procedure</a><a class="lv3" href="#s6-6"><span class="tf-no">6.6</span>A table of rows and columns</a></div></div>
+<main id="content"><div class="wrap">
+<h2>6 Collections</h2><div class="box opening"><p><strong>Builds on</strong>: Chapter 4 (rails and blocks), chapter 5 (buffers).</p><p><strong>Questions this chapter answers</strong></p><ul><li>What places hold several values, and how is their size decided?</li><li>What happens when you add to a full list or take from an empty queue?</li><li>How do I filter or transform an array into another place?</li></ul></div><p>Every collection has its capacity fixed by its declaration, and its room is placed in the state’s block ahead of time. No storage grows while running. So “how much can it hold” is always written in the source.</p><h3 id="s6-1">6.1 Arrays<a class="plink" href="#s6-1" aria-label="Link to this section" title="Link to this section">#</a></h3><p><code>array NAME type capacity</code> is a row of cells that is always full. Every cell starts at zero, and <code>len</code> is always the capacity. A cell is read with <code>i ARRAY idx</code> and stored with <code>value i set ARRAY</code> (the same <code>set</code> that stores into a global). <code>assign</code> fills it from the first cell, outside definitions.</p><div class="example run"><p class="ex-file"><code>06-array.pnx</code></p><pre><code data-lang="pinax"><span>use</span> io .
+<span>use</span> <span>str</span> .
+<span>const</span> days <span>7</span>
+<span>array</span> rain <span>int</span> days                         <span>rem always full: 7 cells, all 0 at first</span>
+<span>assign</span> rain (<span>0</span>, <span>5</span>, <span>12</span>, <span>0</span>, <span>3</span>)                <span>rem cells 5 and 6 stay 0</span>
+<span>8</span> <span>6</span> set rain                                 <span>rem value, index, set, array: cell 6 becomes 8</span>
+<span>def</span> show <span>do</span> rain <span>do</span> <span>to</span> r r <span>str</span>.to_str io.print <span>" "</span> io.print <span>end</span> each <span>""</span> io.println <span>end</span>
+show
+<span>args</span> <span>"rainy days: "</span> rain <span>do</span> <span>to</span> r r <span>0</span> gt <span>end</span> count <span>" of "</span> rain len . <span>cat</span> io.println
+</code></pre><p class="ex-label">Output</p><pre><code data-lang="text">$ pnx 06-array.pnx
+0 5 12 0 3 0 8 
+rainy days: 4 of 7
+</code></pre></div><p>An index out of range is a fault. Compare an index you cannot be sure of with <code>len</code> before using it.</p><div class="example fault"><p class="ex-file"><code>06-index-range.pnx</code></p><pre><code data-lang="pinax"><span>use</span> io .
+<span>array</span> week <span>int</span> <span>7</span>
+<span>def</span> day i <span>int</span> <span>gives</span> <span>int</span> <span>do</span> i week idx <span>end</span>
+<span>3</span> day drop
+<span>"day 3 is fine"</span> io.println
+<span>7</span> day drop
+</code></pre><p class="ex-label">Fault</p><pre><code data-lang="text">$ pnx 06-index-range.pnx
+day 3 is fine
+06-index-range.pnx:3: index out of range
+  i int = 7
+called by
+  06-index-range.pnx:6
+</code></pre></div><h3 id="s6-2">6.2 Lists<a class="plink" href="#s6-2" aria-label="Link to this section" title="Link to this section">#</a></h3><p>A <code>list</code> is an array whose length grows from 0 up to its capacity. <code>push</code> adds at the end and <code>pop</code> takes from the end. Only indexes below the length may be used.</p><div class="example run"><p class="ex-file"><code>06-list.pnx</code></p><pre><code data-lang="pinax"><span>use</span> io .
+<span>use</span> <span>str</span> .
+<span>list</span> stack <span>u8</span> <span>4</span>                             <span>rem grows from 0 to 4</span>
+<span>def</span> balanced s <span>str</span> <span>gives</span> <span>bool</span> <span>do</span>            <span>rem are the brackets of s balanced?</span>
+  stack clear
+  s <span>str</span>.bytes <span>do</span> <span>to</span> b
+    b <span>'('</span> eq <span>if</span> b stack push <span>or_else</span> <span>to</span> e <span>end</span> <span>end</span>
+    b <span>')'</span> eq <span>if</span> stack pop <span>or_else</span> <span>to</span> e <span>0</span> <span>u8</span> <span>end</span> drop <span>end</span>
+  <span>end</span> each
+  stack is_empty
+<span>end</span>
+<span>def</span> check s <span>str</span> <span>do</span> <span>args</span> s <span>" "</span> s balanced . <span>cat</span> io.println <span>end</span>
+<span>"(a(b)c)"</span> check
+<span>"(a(b c)"</span> check
+</code></pre><p class="ex-label">Output</p><pre><code data-lang="text">$ pnx 06-list.pnx
+(a(b)c) true
+(a(b c) false
+</code></pre></div><p>Here are the procedures for lists in one place, with remarks saying what each line does.</p><div class="example run"><p class="ex-file"><code>06-list-steps.pnx</code></p><pre><code data-lang="pinax"><span>use</span> io .
+<span>use</span> <span>str</span> .
+<span>list</span> scores <span>int</span> <span>3</span>                          <span>rem room for 3; it starts empty</span>
+<span>def</span> show <span>do</span> <span>args</span> <span>"length "</span> scores len <span>" of "</span> scores capacity . <span>cat</span> io.println <span>end</span>
+show                                       <span>rem length 0 of 3</span>
+<span>70</span> scores push <span>or_else</span> <span>to</span> e <span>end</span>             <span>rem push can fail (full), so its guard follows it</span>
+<span>85</span> scores push <span>or_else</span> <span>to</span> e <span>end</span>
+show                                       <span>rem length 2 of 3</span>
+<span>args</span> <span>"first "</span> <span>0</span> scores idx <span>", second "</span> <span>1</span> scores idx . <span>cat</span> io.println   <span>rem i list idx reads cell i</span>
+<span>90</span> <span>1</span> set scores                            <span>rem v i set list puts v into cell i</span>
+<span>args</span> <span>"second is now "</span> <span>1</span> scores idx . <span>cat</span> io.println
+scores pop <span>or_else</span> <span>to</span> e <span>-1</span> <span>end</span> <span>str</span>.to_str io.println    <span>rem the last one comes off: 90</span>
+show                                       <span>rem length 1 of 3</span>
+</code></pre><p class="ex-label">Output</p><pre><code data-lang="text">$ pnx 06-list-steps.pnx
+length 0 of 3
+length 2 of 3
+first 70, second 85
+second is now 90
+90
+length 1 of 3
+</code></pre></div><p>One <code>push</code> and one <code>pop</code>, followed on the stack. Both can fail, so a guard follows each.</p><table><thead><tr><th><strong>Token</strong></th><th><strong>Stack after it</strong></th><th><strong>What happened</strong></th></tr></thead><tbody><tr><td><code>70</code></td><td><code>70</code></td><td>The value to put in.</td></tr><tr><td><code>scores push</code></td><td><code>—</code></td><td>Puts it at the end. Had the list been full, it would fail and leave nothing.</td></tr><tr><td><code>or_else to e end</code></td><td><code>—</code></td><td>Skipped, since it succeeded. On failure the body runs; it is empty, so nothing is left.</td></tr><tr><td><code>scores pop</code></td><td><code>90</code></td><td>Takes the last value off.</td></tr><tr><td><code>or_else to e -1 end</code></td><td><code>90</code></td><td>Success: skipped. On failure <code>-1</code> would fill the place.</td></tr><tr><td><code>str.to_str io.println</code></td><td><code>—</code></td><td>Prints it.</td></tr></tbody></table><table><thead><tr><th><strong>Written</strong></th><th><strong>Stack</strong></th><th><strong>What it does</strong></th></tr></thead><tbody><tr><td><code>LIST len</code></td><td><code>— → int</code></td><td>the length now</td></tr><tr><td><code>LIST capacity</code></td><td><code>— → int</code></td><td>the declared capacity</td></tr><tr><td><code>i LIST idx</code></td><td><code>int → value</code></td><td>reads cell <code>i</code>; outside the length the fault <code>range</code></td></tr><tr><td><code>v i set LIST</code></td><td><code>value int → —</code></td><td>stores into cell <code>i</code>; outside the length the fault <code>range</code></td></tr><tr><td><code>v LIST push</code></td><td><code>value → —</code></td><td>adds at the end; fails with <code>full</code> when full</td></tr><tr><td><code>LIST pop</code></td><td><code>— → value</code></td><td>takes from the end; fails with <code>range</code> when empty</td></tr></tbody></table><p><code>push</code> and <code>pop</code> can fail: a <code>push</code> into a full list fails with <code>full</code>, a <code>pop</code> from an empty list with <code>range</code>. A <code>push</code> that fails does not change the list.</p><div class="example run"><p class="ex-file"><code>06-list-full.pnx</code></p><pre><code data-lang="pinax"><span>use</span> io .
+<span>list</span> two <span>int</span> <span>2</span>
+<span>def</span> fill <span>or</span> <span>fail</span> <span>do</span> <span>1</span> two push <span>or_fail</span> <span>2</span> two push <span>or_fail</span> <span>3</span> two push <span>or_fail</span> <span>end</span>
+fill <span>or_else</span> <span>to</span> e <span>args</span> <span>"the third push failed: "</span> e err_text . <span>cat</span> io.println <span>end</span>
+<span>args</span> <span>"the list holds "</span> two len . <span>cat</span> io.println
+</code></pre><p class="ex-label">Output</p><pre><code data-lang="text">$ pnx 06-list-full.pnx
+the third push failed: full
+the list holds 2
+</code></pre></div><p>Because they can fail, <code>push</code> and <code>pop</code> are always followed by a guard (chapter 8); leaving it out is refused at load. To ignore the failure, write <code>or_else to e end</code>, so that the source says it is ignored.</p><div class="example refused"><p class="ex-file"><code>06-push-unguarded.pnx</code></p><pre><code data-lang="pinax"><span>list</span> scores <span>int</span> <span>3</span>
+<span>def</span> add_score n <span>int</span> <span>do</span> n scores push <span>end</span>   <span>rem push can fail: what then? the guard is missing</span>
+</code></pre><p class="ex-label">Refused</p><pre><code data-lang="text">$ pnx 06-push-unguarded.pnx
+06-push-unguarded.pnx:2:38: a procedure that can fail is followed by or_fail, or_return or or_else
+</code></pre></div><div class="box qa"><p class="box-title">Q&amp;A</p><p><strong>Q. Isn’t a generous capacity a waste of memory?</strong></p><p>A. It is. But the amount is in the source and fixed at load. Instead of a program stopping when memory runs out, it shows as a failing <code>push</code>, and that failure has to be handled before the program is even loaded.</p></div><h3 id="s6-3">6.3 Queues<a class="plink" href="#s6-3" aria-label="Link to this section" title="Link to this section">#</a></h3><p>In a <code>queue</code>, what goes in first comes out first. <code>put</code> puts in, <code>take</code> takes out, and <code>peek</code> looks without taking. <code>wait_take</code> and <code>wait_put</code>, which wait between tasks for an empty or full queue, are in chapter 13.</p><div class="example run"><p class="ex-file"><code>06-queue.pnx</code></p><pre><code data-lang="pinax"><span>use</span> io .
+<span>use</span> <span>str</span> .
+<span>queue</span> line <span>int</span> <span>3</span>
+<span>def</span> arrive n <span>int</span> <span>do</span> n line put <span>or_else</span> <span>to</span> e <span>args</span> <span>"turned away: "</span> n . <span>cat</span> io.println <span>end</span> <span>end</span>
+<span>def</span> serve <span>do</span> line take <span>or_else</span> <span>to</span> e <span>args</span> <span>"nobody waits: "</span> e err_text . <span>cat</span> io.println <span>return</span> <span>end</span> <span>to</span> n  <span>args</span> <span>"served "</span> n . <span>cat</span> io.println <span>end</span>
+<span>1</span> arrive <span>2</span> arrive <span>3</span> arrive <span>4</span> arrive
+serve serve
+<span>5</span> arrive
+serve serve serve
+</code></pre><p class="ex-label">Output</p><pre><code data-lang="text">$ pnx 06-queue.pnx
+turned away: 4
+served 1
+served 2
+served 3
+served 5
+nobody waits: range
+</code></pre></div><div class="box mistake"><p class="box-title">Common mistake: A queue can be walked with <code>each</code> too</p>Only arrays and lists are rails, and a pool for <code>each</code> alone (chapter 7). Queues, buffers and indexes are not. To handle the elements of a queue in order, call <code>take</code> in a loop.<div class="example refused"><p class="ex-file"><code>06-queue-rail.pnx</code></p><pre><code data-lang="pinax"><span>use</span> io .
+<span>queue</span> q <span>int</span> <span>4</span>
+q <span>do</span> <span>to</span> x <span>end</span> each
+</code></pre><p class="ex-label">Refused</p><pre><code data-lang="text">$ pnx 06-queue-rail.pnx
+06-queue-rail.pnx:3:11: only an array, a list or a pool is a rail (not a queue, a buffer or an index)
+</code></pre></div></div><h3 id="s6-4">6.4 Filtering and mapping into a place<a class="plink" href="#s6-4" aria-label="Link to this section" title="Link to this section">#</a></h3><p><code>map_into</code> and <code>filter_into</code> put the results of transforming or filtering the elements of a rail with a block into a <strong>place that already exists</strong>; no new array is made. A list destination is added to at the end; an array is written from cell 0, and the number of cells written is given. When the destination is full, they fail.</p><div class="example run"><p class="ex-file"><code>06-map-filter.pnx</code></p><pre><code data-lang="pinax"><span>use</span> io .
+<span>use</span> <span>str</span> .
+<span>array</span> prices <span>int</span> <span>6</span>
+<span>assign</span> prices (<span>1200</span>, <span>450</span>, <span>3000</span>, <span>780</span>, <span>99</span>, <span>2500</span>)
+<span>list</span> cheap <span>int</span> <span>6</span>
+<span>array</span> with_tax <span>int</span> <span>6</span>
+<span>def</span> go <span>or</span> <span>fail</span> <span>do</span>
+  prices <span>do</span> <span>to</span> p p <span>1000</span> lt <span>end</span> cheap filter_into <span>or_fail</span>
+  prices <span>do</span> <span>to</span> p p <span>11</span> mul <span>10</span> div <span>end</span> with_tax map_into <span>or_fail</span> <span>to</span> n
+  <span>args</span> <span>"cheap: "</span> cheap len <span>" items, the first "</span> <span>0</span> cheap idx . <span>cat</span> io.println
+  <span>args</span> <span>"with tax, "</span> n <span>" cells written, the first "</span> <span>0</span> with_tax idx . <span>cat</span> io.println
+<span>end</span>
+go <span>or_else</span> <span>to</span> e e err_text io.println <span>end</span>
+</code></pre><p class="ex-label">Output</p><pre><code data-lang="text">$ pnx 06-map-filter.pnx
+cheap: 3 items, the first 450
+with tax, 6 cells written, the first 1320
+</code></pre></div><h3 id="s6-5">6.5 Passing a collection to a procedure<a class="plink" href="#s6-5" aria-label="Link to this section" title="Link to this section">#</a></h3><p>A procedure can take a collection as a parameter. Write its kind and what its cells hold — <code>list int</code>, <code>array city</code>, <code>queue int</code>, <code>list str 8</code> — or <code>buffer</code>, and give the collection’s name where you call the procedure. Inside, the parameter works wherever a collection’s name does (even as the destination of <code>map_into</code>). The same procedure now serves every list of that kind, whatever its capacity.</p><div class="example run"><p class="ex-file"><code>06-coll-param.pnx</code></p><pre><code data-lang="pinax"><span>use</span> io .
+<span>list</span> morning <span>int</span> <span>8</span>
+<span>list</span> evening <span>int</span> <span>8</span>
+<span>def</span> record_all l <span>list</span> <span>int</span>, a <span>int</span>, b <span>int</span>, c <span>int</span> <span>do</span>
+  a l push <span>or_else</span> <span>to</span> e <span>end</span>  b l push <span>or_else</span> <span>to</span> e <span>end</span>  c l push <span>or_else</span> <span>to</span> e <span>end</span>
+<span>end</span>
+<span>def</span> report name <span>str</span>, l <span>list</span> <span>int</span> <span>do</span>
+  <span>args</span> name <span>": "</span> l len <span>" readings, highest "</span> l maximum <span>or_else</span> <span>to</span> e <span>0</span> <span>end</span> . <span>cat</span> io.println
+<span>end</span>
+morning <span>12</span> <span>15</span> <span>11</span> record_all
+evening <span>21</span> <span>19</span> <span>20</span> record_all
+<span>"morning"</span> morning report
+<span>"evening"</span> evening report
+</code></pre><p class="ex-label">Output</p><pre><code data-lang="text">$ pnx 06-coll-param.pnx
+morning: 3 readings, highest 15
+evening: 3 readings, highest 21
+</code></pre></div><div class="box mistake"><p class="box-title">Common mistake: A table’s name as a parameter type takes the table</p>Written as a parameter type, the name of a table of records means <em>one row</em> of it (chapter 7). To take the whole table, write <code>list RECORD</code> or <code>array RECORD</code>.<div class="example refused"><p class="ex-file"><code>06-coll-param-row.pnx</code></p><pre><code data-lang="pinax"><span>record</span> reading
+  value <span>i32</span>
+<span>end</span>
+<span>list</span> morning reading <span>8</span>
+<span>def</span> count_them l morning <span>gives</span> <span>int</span> <span>do</span> <span>0</span> <span>end</span>      <span>rem a table's name as a type: one row of it</span>
+morning count_them
+</code></pre><p class="ex-label">Refused</p><pre><code data-lang="text">$ pnx 06-coll-param-row.pnx
+06-coll-param-row.pnx:6:9: this parameter takes one row of a table; a parameter that takes the whole table is written list RECORD or array RECORD
+</code></pre></div></div><div class="box qa"><p class="box-title">Q&amp;A</p><p><strong>Q. How do I empty a list, or make it shorter?</strong></p><p>A. <code>LIST clear</code> sets its length to 0 and <code>n LIST truncate</code> to <code>n</code>. The cells keep their values, but past the length they are not seen. An array is always full, so it cannot be emptied; its cells are written one by one with <code>set</code>.</p></div><h3 id="s6-6">6.6 A table of rows and columns<a class="plink" href="#s6-6" aria-label="Link to this section" title="Link to this section">#</a></h3><p>When a table of rows and columns is wanted that holds a number in one cell and a text in the next, as a spreadsheet does, the module <code>sheet</code> keeps it in a buffer. It is a library; it is not a type. The buffer is made a <strong>book</strong> by <code>open_book</code>, and <code>create</code> makes named sheets in it (at most so many rows, exactly so many columns). A sheet is chosen by name (<code>activate</code>) or by number (<code>activate_n</code>), and every other procedure then works on the chosen <strong>current sheet</strong>: the shape of connecting to a service, choosing one thing in it and asking. A row is added at a time, and every procedure of <code>sheet</code> takes the buffer last. A cell comes out through the procedure of its kind: <code>int</code>, <code>str</code>, <code>bool</code>, <code>dec</code>. Equal texts and big numbers are stored once, however many cells hold them and in however many sheets.</p><p>Searching and choosing work on a <strong>selection</strong>, the rows chosen so far. <code>where_str</code> and <code>where_int</code> start it from all the rows; <code>narrow_int</code> and <code>narrow_str</code> keep, of the rows selected, those that are still right. A line of such procedures is the pipe, and <code>order_by</code>, <code>sum_sel</code> and <code>sel_row</code> read what is left.</p><div class="example run"><p class="ex-file"><code>06-sheet.pnx</code></p><pre><code data-lang="pinax"><span>use</span> io .
+<span>use</span> sheet .
+<span>buffer</span> grid <span>8192</span>
+<span>def</span> load <span>or</span> <span>fail</span> <span>do</span>
+  <span>1</span> grid sheet.open_book <span>or_fail</span>
+  <span>"stock"</span> <span>6</span> <span>3</span> grid sheet.create <span>or_fail</span> drop
+  <span>3</span> <span>do</span> grid sheet.add_row <span>or_fail</span> drop <span>end</span> times
+  <span>"apple"</span> <span>0</span> <span>0</span> grid sheet.put_str <span>or_fail</span>  <span>3</span> <span>0</span> <span>1</span> grid sheet.put_int <span>or_fail</span>
+  <span>"pear"</span> <span>1</span> <span>0</span> grid sheet.put_str <span>or_fail</span>   <span>5</span> <span>1</span> <span>1</span> grid sheet.put_int <span>or_fail</span>
+  <span>"pear"</span> <span>2</span> <span>0</span> grid sheet.put_str <span>or_fail</span>   <span>7</span> <span>2</span> <span>1</span> grid sheet.put_int <span>or_fail</span>
+<span>end</span>
+<span>def</span> show title <span>str</span> <span>do</span> <span>args</span> title <span>":"</span> . <span>cat</span> io.print
+  <span>0</span> grid sheet.sel_len range <span>do</span> <span>to</span> k <span>args</span> <span>" "</span> k grid sheet.sel_row . <span>cat</span> io.print <span>end</span> each
+  <span>""</span> io.println
+<span>end</span>
+<span>def</span> main <span>or</span> <span>fail</span> <span>do</span>
+  load <span>or_fail</span>
+  <span>0</span> sheet.eq <span>"pear"</span> grid sheet.where_str     <span>rem rows whose column 0 is pear</span>
+  <span>"pears"</span> show
+  <span>1</span> sheet.gt <span>5</span> grid sheet.narrow_int         <span>rem of those, column 1 above 5</span>
+  <span>"dear pears"</span> show
+  grid sheet.select_all
+  <span>1</span> grid sheet.order_by_desc <span>or_fail</span>         <span>rem all rows, dearest first</span>
+  <span>"by price"</span> show
+<span>end</span>
+main <span>or_else</span> <span>to</span> e e err_text io.println <span>end</span>
+</code></pre><p class="ex-label">Output</p><pre><code data-lang="text">$ pnx 06-sheet.pnx
+pears: 1 2
+dear pears: 2
+by price: 2 1 0
+</code></pre></div><p>With several sheets <code>find_sheet</code>, <code>sheet_name</code>, <code>copy_to</code>, <code>remove</code> and <code>rename</code> help, and a column that is searched often, or chosen by range, can be given an ordered index (a B+tree) by <code>index</code>. With one, <code>find_row_*</code>, <code>where_*</code> and <code>order_by</code> answer without scanning, and the answers are the same. A write costs a little more.</p><div class="example run"><p class="ex-file"><code>06-sheet-book.pnx</code></p><pre><code data-lang="pinax"><span>use</span> io .
+<span>use</span> sheet .
+<span>buffer</span> book <span>65536</span>
+<span>def</span> main <span>or</span> <span>fail</span> <span>do</span>
+  <span>1</span> book sheet.open_book <span>or_fail</span>
+  <span>"people"</span> <span>100</span> <span>2</span> book sheet.create <span>or_fail</span> drop
+  <span>100</span> <span>do</span> book sheet.add_row <span>or_fail</span> drop <span>end</span> times
+  <span>0</span> <span>100</span> range <span>do</span> <span>to</span> r
+    <span>args</span> <span>"user"</span> r <span>7</span> mul <span>100</span> mod . <span>cat</span> r <span>0</span> book sheet.put_str <span>or_fail</span>
+    r <span>3</span> mul r <span>1</span> book sheet.put_int <span>or_fail</span>
+  <span>end</span> each
+  <span>0</span> book sheet.index <span>or_fail</span>                    <span>rem names are looked up a lot: index column 0</span>
+  <span>"user21"</span> <span>0</span> book sheet.find_row_str <span>or_fail</span> <span>to</span> r
+  <span>args</span> <span>"user21 is row "</span> r <span>", score "</span> r <span>1</span> book sheet.int <span>or_fail</span> . <span>cat</span> io.println
+  <span>1</span> sheet.ge <span>270</span> book sheet.where_int          <span>rem the rows whose column 1 is at least 270</span>
+  <span>args</span> <span>"scores from 270: "</span> book sheet.sel_len . <span>cat</span> io.println
+<span>end</span>
+main <span>or_else</span> <span>to</span> e e err_text io.println <span>end</span>
+</code></pre><p class="ex-label">Output</p><pre><code data-lang="text">$ pnx 06-sheet-book.pnx
+user21 is row 3, score 9
+scores from 270: 10
+</code></pre></div><p>Spreadsheets and CSV files come in and go out through two buffers: the file, then the book. <code>load_csv</code> and <code>load_xlsx</code> add the file’s rows to the current sheet (<code>mode</code> 0 turns numbers into numbers, and in an xlsx a date into Unix seconds; mode 1 keeps the text, or the serial number; mode 2 is mode 0 with a date kind, <code>put_date</code> and <code>date</code>, for the dates of an xlsx and for CSV fields such as <code>2024-02-29</code> or <code>2024-02-29T08:30:00</code>, and a date is written back as a date), and <code>save_csv</code> and <code>save_xlsx</code> write the sheet into a buffer, which the program then writes to a file. The procedures give the number of rows or bytes. They have no power over files, because the program moves the bytes itself (<code>file.read_all_into</code>, <code>file.write</code>), and nothing is allocated: an xlsx is read in the spare room after the file’s bytes in its buffer, so declare that buffer larger than the file.</p><div class="example run"><p class="ex-file"><code>06-sheet-files.pnx</code></p><pre><code data-lang="pinax"><span>use</span> io .
+<span>use</span> csv .
+<span>use</span> sheet .
+<span>buffer</span> book <span>65536</span>
+<span>buffer</span> blob <span>262144</span>
+<span>def</span> fill <span>or</span> <span>fail</span> <span>do</span>
+  <span>"name"</span> blob csv.put <span>or_fail</span>  <span>"qty"</span> blob csv.put <span>or_fail</span>  <span>"price"</span> blob csv.put <span>or_fail</span>  blob csv.end_line <span>or_fail</span>
+  <span>"a, </span><span>\"</span><span>b</span><span>\"</span><span>"</span> blob csv.put <span>or_fail</span>  <span>7</span> blob csv.put_int <span>or_fail</span>  <span>"1.50"</span> blob csv.put <span>or_fail</span>  blob csv.end_line <span>or_fail</span>
+  <span>"007"</span> blob csv.put <span>or_fail</span>  <span>""</span> blob csv.put <span>or_fail</span>  <span>"-2"</span> blob csv.put <span>or_fail</span>  blob csv.end_line <span>or_fail</span>
+<span>end</span>
+<span>def</span> main <span>or</span> <span>fail</span> <span>do</span>
+  <span>1</span> book sheet.open_book <span>or_fail</span>
+  <span>"t"</span> <span>20</span> <span>3</span> book sheet.create <span>or_fail</span> drop
+  fill <span>or_fail</span>                                       <span>rem in a program the file is read by file.read_all_into</span>
+  <span>0</span> blob book sheet.load_csv <span>or_fail</span> <span>to</span> n            <span>rem mode 0: numbers become numbers, "007" stays text</span>
+  <span>args</span> <span>"rows "</span> n <span>", row 1 column 1 is "</span> <span>1</span> <span>1</span> book sheet.kind <span>", row 2 column 0 is "</span> <span>2</span> <span>0</span> book sheet.str <span>or_fail</span> . <span>cat</span> io.println
+  blob book sheet.save_xlsx <span>or_fail</span> drop             <span>rem the book written as an xlsx into the same buffer</span>
+  <span>1</span> book sheet.open_book <span>or_fail</span>
+  <span>"back"</span> <span>20</span> <span>3</span> book sheet.create <span>or_fail</span> drop
+  <span>0</span> <span>0</span> blob book sheet.load_xlsx <span>or_fail</span> <span>to</span> m         <span>rem and read from it: mode 0, workbook sheet 0</span>
+  <span>args</span> <span>"read back "</span> m <span>" rows, price is a dec: "</span> <span>1</span> <span>2</span> book sheet.kind sheet.k_dec eq . <span>cat</span> io.println
+<span>end</span>
+main <span>or_else</span> <span>to</span> e e err_text io.println <span>end</span>
+</code></pre><p class="ex-label">Output</p><pre><code data-lang="text">$ pnx 06-sheet-files.pnx
+rows 3, row 1 column 1 is 1, row 2 column 0 is 007
+read back 3 rows, price is a dec: true
+</code></pre></div><p>Columns do not grow: <code>widen</code> rebuilds the table, in the same buffer, with another number of columns. A cell of another kind than the procedure asks for fails with <code>err.format</code>; ask <code>kind</code> first when it can be so.</p><div class="box summary"><p class="box-title">Summary</p><ul><li>A procedure takes a collection as <code>list T</code>, <code>array T</code>, <code>queue T</code> or <code>buffer</code> (9.9).</li><li>The capacity of a collection is fixed by its declaration; no storage grows while running (standard 8.1).</li><li>An array is always full; a list’s length grows; an index out of range is a fault (8.4, 8.5).</li><li><code>push</code> <code>pop</code> <code>put</code> <code>take</code> can fail: <code>full</code> when full, <code>range</code> when empty (8.5, 8.6).</li><li>Only arrays and lists are rails (10.6).</li><li><code>map_into</code> and <code>filter_into</code> write into the destination they are given (10.6).</li><li><code>sheet</code> keeps rows and columns of any kind of cell in a buffer; rows grow, columns are fixed by <code>create</code>; several sheets in one book, ordered indexes, and CSV and xlsx files in and out through two buffers (standard 16.10).</li></ul></div>
+<div class="nav"><a href="06.html">← Prev</a><span class="sp"></span><a href="index.html">Contents</a><span class="sp"></span><a href="08.html">Next →</a></div>
+</div></main>
+<script type="application/json" id="doc-data">{"lang": "en", "other": "../html-ko/", "ver": "v0.44.1", "toc_full": "toc.html", "pdf": "https://github.com/rubidus-api/pinax_lang/releases/download/v0.44.1/pinax-manual-v0.44.1-en.pdf", "repo": "https://github.com/rubidus-api/pinax_lang", "home": "https://rubidus-api.github.io/", "repos": "https://github.com/rubidus-api", "t_repo": "This manual on GitHub", "t_home": "rubidus-api.github.io --- every published project", "t_repos": "github.com/rubidus-api --- every repository", "links": [], "colors": true, "search_none": "Nothing found"}</script><script src="/kit/v1/doc.js" onerror="var s=document.createElement('script');s.src='../assets/kit/v1/doc.js';document.body.appendChild(s)"></script></body></html>
